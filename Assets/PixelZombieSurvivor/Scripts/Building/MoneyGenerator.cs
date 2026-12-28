@@ -50,7 +50,7 @@ namespace PixelZombieSurvivor.Building
             }
 
             int totalValue = Mathf.Max(1, data.GetGeneratorCoinAmount(building.Level));
-            CoinBurst.Drop(database.CoinPrefab, transform.position, totalValue, 8, spawnRadius);
+            CoinBurst.Drop(database.CoinPrefab, transform.position, totalValue, data.GeneratorBurstSize, spawnRadius);
         }
     }
 }

@@ -278,3 +278,62 @@ tile(288,496,16,16)
 oval((1,1,14,14),None,'white')
 finish()
 save()
+atlas=Image.new("RGBA",(512,512))
+cyan='#55eaff'
+for k in range(11):
+ for lv in range(5):
+  i=k*5+lv
+  tile(i%16*24,i//16*24,24,24)
+  plate(0,9,23,22,steel if lv else '#614c37')
+  for x in range(2,22,6):line((x,20,x+2,17),gold,2)
+  if k in [0,10]:
+   plate(4,4,19,17)
+   oval((6,3,17,14),'#50607a',ink)
+   box((9,6,14,11),dark,ink)
+   if k==10:line((5,14,18,14),gold,2)
+  if k in [1,2]:
+   plate(2,2,21,17)
+   plate(5,5,18,15,dark)
+   if k==1:
+    for y in range(7,15,3):line((7,y,16,y),cyan,2)
+   else:
+    line((12,6,12,14),'#57ef9a',3)
+    line((8,10,16,10),'#57ef9a',3)
+  if k==3:
+   plate(0,5,23,19,'#696979','#9998a3')
+   for x in [5,15,23]:line((x,7,x-5,13),'#973b45',4)
+  if k==4:
+   for x in [1,18]:plate(x,2,x+4,18)
+   for y in [6,12]:line((4,y,9,y-2,12,y+2,19,y),cyan)
+  if k==5:
+   for x in [3,15]:plate(x,4,x+5,17,'#ac4133')
+   plate(8,7,15,14)
+   box((10,9,13,12),gold)
+  if k==6:
+   for x,y in [(8,6),(2,12),(14,12)]:
+    oval((x,y,x+7,y+6),dark,ink)
+    box((x+3,y+1,x+4,y+2),'#ff343c')
+  if k==7:
+   for a in range(3):oval((3+a*2,2+a*2,20-a*2,17-a*2),None,cyan)
+  if k==8:
+   for x in [3,10,17]:
+    plate(x,2,x+4,15)
+    box((x+1,3,x+3,6),'#ed5342')
+  if k==9:
+   for x in [0,15]:oval((x,2,x+8,8),steel,ink)
+   plate(5,5,18,14)
+   line((12,7,12,12),'#55f9b9',2)
+   line((9,9,15,9),'#55f9b9',2)
+  if lv>=3:
+   for x in [0,19]:plate(x,6,x+4,20)
+  for x in range(lv+1):line((3+x*4,21,4+x*4,21),lamp)
+  finish()
+for lv in range(5):
+ tile(lv*32,96,32,24)
+ for y in ([10] if lv<2 else [7,13] if lv<4 else [5,10,15]):
+  plate(14,y,29,y+3)
+  box((26,y,28,y+2),gold)
+ plate(9,8-lv,19,16+lv,steel if lv else '#89694b')
+ line((11,10,16,10),gold)
+ finish()
+atlas.save('Assets/PixelZombieSurvivor/Resources/Defence.png')

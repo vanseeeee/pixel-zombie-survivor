@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90306254ad24de04da6a40380f3943d7, type: 3}
+  m_Name: "Building_Mine"
+  m_EditorClassIdentifier: Assembly-CSharp::PixelZombieSurvivor.Data.BuildingDataSO
+  displayName: "Минное поле"
+  description: "Одноразовый подрыв в радиусе 3 м"
+  buildingType: 6
+  icon: {fileID: 21300000, guid: 9ae23952ac36e4d48a023880cad0f7b8, type: 3}
+  prefab: {fileID: 4549330889456120560, guid: c4f2b3e3f0afb2b4d9b3153c929dfe0e, type: 3}
+  price: 95
+  maxHealth: 100
+  placementRadius: 0.5
+  placementDistanceFromPlayer: 1
+  turretDamage: 200
+  turretFireRate: 1
+  turretRange: 1.6
+  turretProjectileSpeed: 1
+  turretRotationSpeed: 1
+  turretProjectileColor: {r: 1, g: 1, b: 1, a: 1}
+  generatorCoinAmount: 1
+  generatorInterval: 1
+  generatorBurstSize: 1
+  repairPerSecond: 24
+  repairRadius: 1.6
+  maxLevel: 5
+  upgradeBaseCost: 47
+  upgradeCostGrowth: 1.45
+  damagePerLevel: 0.25
+  fireRatePerLevel: 0.12
+  rangePerLevel: 0.06
+  healthPerLevel: 0.5
+  generatorPerLevel: 0
+  repairPerLevel: 0.25
+  sellRefund: 0.6

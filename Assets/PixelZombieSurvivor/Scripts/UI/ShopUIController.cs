@@ -284,7 +284,7 @@ namespace PixelZombieSurvivor.UI
 
             string description = string.IsNullOrWhiteSpace(building.Description) ? "Постройка для обороны." : building.Description;
             AddCard(
-                building.Icon,
+                Building.DefenceModule.Icon(building),
                 building.DisplayName,
                 building.GetStatsLine() + $"\n{description}",
                 building.Price,

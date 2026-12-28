@@ -64,6 +64,7 @@ namespace PixelZombieSurvivor.Building
             HasCell = false;
             SetMaxHealth(data != null ? data.GetMaxHealth(Level) : 100f, true);
             healthBar?.Bind(this);
+            if (!GetComponent<DefenceModule>()) gameObject.AddComponent<DefenceModule>();
         }
 
         /// <summary>Called by <see cref="GridManager"/> when the building occupies a cell.</summary>
@@ -100,8 +101,13 @@ namespace PixelZombieSurvivor.Building
         }
 
         /// <summary>Removes the building and optionally refunds part of the invested coins.</summary>
+        private bool removed;
+
         public void Demolish(bool refund)
         {
+            if (removed) return;
+            removed = true;
+            ActiveBuildings.Remove(this);
             if (!IsAlive)
             {
                 return;
@@ -149,6 +155,7 @@ namespace PixelZombieSurvivor.Building
             GridManager.Instance?.ReleaseBuilding(this);
             HasCell = false;
             Removed?.Invoke(this, 0);
+            Combat.CombatEffects.Instance?.Impact(transform.position,false);
             Destroy(gameObject, 0.05f);
         }
     }

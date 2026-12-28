@@ -45,6 +45,13 @@ namespace PixelZombieSurvivor.Combat
             item.view.transform.localScale=new Vector3(w,h,1);
         }
 
+        public void Beam(Vector3 from, Vector3 to, Color color, float width)
+        {
+            var delta=to-from;
+            Emit(RuntimeSprites.White,(from+to)*.5f,Vector3.zero,delta.magnitude,width,color,.16f,
+                 Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg);
+        }
+
         public void Shot(Vector3 p, Vector3 aim, float strength)
         {
             float angle=Mathf.Atan2(aim.y,aim.x)*Mathf.Rad2Deg;

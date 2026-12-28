@@ -594,7 +594,18 @@ namespace PixelZombieSurvivor.Building
         {
             GameObject instance = new GameObject($"Ghost_{data.DisplayName}");
             SpriteRenderer renderer = instance.AddComponent<SpriteRenderer>();
-            renderer.sprite = data.Icon != null ? data.Icon : RuntimeSprites.White;
+            renderer.sprite = DefenceModule.Icon(data);
+            float radius = DefenceModule.Range(data,1);
+            if (radius > 0)
+            {
+                var ring = new GameObject("Range");
+                ring.transform.SetParent(instance.transform,false);
+                var view = ring.AddComponent<SpriteRenderer>();
+                view.sprite = NightBase.Cut(288,496,16,16);
+                view.sortingOrder = 2;
+                view.color = new Color(.3f,.85f,1,.35f);
+                ring.transform.localScale = Vector3.one * (radius * 48f / 14f);
+            }
             renderer.color = invalidColor;
             renderer.sortingOrder = 60;
             ghostRenderer = renderer;

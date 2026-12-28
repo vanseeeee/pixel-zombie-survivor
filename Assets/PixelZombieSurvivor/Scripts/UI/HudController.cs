@@ -1132,7 +1132,7 @@ namespace PixelZombieSurvivor.UI
             {
                 case BuildInteractionMode.Placing:
                     buildHintText.text = placement.PendingData != null
-                        ? $"РАЗМЕЩЕНИЕ: {placement.PendingData.DisplayName.ToUpperInvariant()}   •   ЛКМ — поставить   •   ПКМ / ESC — отмена"
+                        ? $"{placement.PendingData.DisplayName.ToUpperInvariant()} • {placement.PendingData.Price} МОНЕТ   •   ЛКМ — поставить   •   ПКМ / ESC — отмена"
                         : "ЛКМ — поставить   •   ПКМ / ESC — отмена";
                     buildHintText.color = UiTheme.Success;
                     break;
@@ -1240,6 +1240,11 @@ namespace PixelZombieSurvivor.UI
             StringBuilder stats = new StringBuilder();
             switch (data.BuildingType)
             {
+                case BuildingType.Flame:
+                case BuildingType.Mine:
+                case BuildingType.Fence:
+                case BuildingType.Frost:
+                case BuildingType.Rocket:
                 case BuildingType.Turret:
                     stats.Append($"УРОН: {data.GetTurretDamage(level):0.#}\n");
                     stats.Append($"ТЕМП: {data.GetTurretFireRate(level):0.##}/с\n");
@@ -1249,6 +1254,7 @@ namespace PixelZombieSurvivor.UI
                     stats.Append($"МОНЕТ ЗА СБОР: {data.GetGeneratorCoinAmount(level)}\n");
                     stats.Append($"ИНТЕРВАЛ: {data.GeneratorInterval:0.#} с\n");
                     break;
+                case BuildingType.Drone:
                 case BuildingType.RepairStation:
                     stats.Append($"РЕМОНТ: {data.GetRepairPerSecond(level):0.#} HP/с\n");
                     stats.Append($"РАДИУС: {data.GetRepairRadius(level):0.#}\n");

@@ -152,7 +152,7 @@ namespace PixelZombieSurvivor.Editor
             if (database != null)
             {
                 Check(database.Weapons.Count == 6, "Database has 6 weapons (found " + database.Weapons.Count + ")");
-                Check(database.Buildings.Count == 5, "Database has 5 buildings (found " + database.Buildings.Count + ")");
+                Check(database.Buildings.Count == 11, "Database has 11 buildings (found " + database.Buildings.Count + ")");
                 Check(database.Consumables.Count == 2, "Database has 2 consumables (found " + database.Consumables.Count + ")");
                 Check(database.WaveSettings != null, "Wave settings assigned");
                 Check(database.ZombiePrefab != null, "Zombie prefab assigned");

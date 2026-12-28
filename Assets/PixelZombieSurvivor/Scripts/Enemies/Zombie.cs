@@ -172,6 +172,9 @@ namespace PixelZombieSurvivor.Enemies
             UpdateAnimation();
         }
 
+        private float chilledUntil;
+        public void Chill() => chilledUntil = Time.time + 1.5f;
+
         private void FixedUpdate()
         {
             if (!IsAlive || !moving || target == null || targetTransform == null)
@@ -181,7 +184,7 @@ namespace PixelZombieSurvivor.Enemies
 
             Vector2 current = body.position;
             Vector2 destination = targetTransform.position;
-            Vector2 next = Vector2.MoveTowards(current, destination, moveSpeed * Time.fixedDeltaTime);
+            Vector2 next = Vector2.MoveTowards(current, destination, moveSpeed * Time.fixedDeltaTime * (Time.time < chilledUntil ? .45f : 1f));
             GridManager grid = GridManager.Instance;
             if (grid != null)
             {
