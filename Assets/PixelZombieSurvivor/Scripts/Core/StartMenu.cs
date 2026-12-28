@@ -65,7 +65,7 @@ namespace PixelZombieSurvivor.Core
             {
                 if(Button("Новая игра")) Launch(false);
                 GUI.enabled=saved!=null;
-                if(Button("Продолжить")) Launch(saved.endless,saved);
+                if(Button("Продолжить") && saved!=null) Launch(saved.endless,saved);
                 GUI.enabled=true;
                 if(Button("Бесконечный режим")) Launch(true);
                 if(Button("Достижения")) page=1;
@@ -136,7 +136,7 @@ namespace PixelZombieSurvivor.Core
 
         private void LateUpdate()
         {
-            if(open || !game.WaveManager.AwaitingStart || Time.unscaledTime<nextSave) return;
+            if(open || game.IsPaused || !game.WaveManager.AwaitingStart || Time.unscaledTime<nextSave) return;
             nextSave=Time.unscaledTime+.6f;
             SaveNow();
         }

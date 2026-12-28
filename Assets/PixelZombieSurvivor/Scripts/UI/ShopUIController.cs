@@ -79,8 +79,20 @@ namespace PixelZombieSurvivor.UI
             Text title = UIFactory.CreateText("Title", panel.transform, "МАГАЗИН", 38, UiTheme.Accent);
             UIFactory.Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -18f), new Vector2(480f, 52f));
 
-            Text subtitle = UIFactory.CreateText("Subtitle", panel.transform, "ОРУЖИЕ  •  ПОСТРОЙКИ  •  РАСХОДНИКИ", 13, UiTheme.Muted);
-            UIFactory.Anchor(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -66f), new Vector2(560f, 22f));
+            string[] tabs={"Оружие","Постройки","Расходники","Улучшения"};
+            for(int i=0;i<tabs.Length;i++)
+            {
+                int index=i;
+                var tab=UIFactory.CreateButton("Tab"+i,panel.transform,tabs[i],UiTheme.PanelSoft,UiTheme.Text,17);
+                UIFactory.Anchor(tab.GetComponent<RectTransform>(),Vector2.up,Vector2.up,
+                    new Vector2(30+i*194,-73),new Vector2(185,40));
+                tab.onClick.AddListener(() =>
+                {
+                    category=index;
+                    Rebuild();
+                    scrollRect.verticalNormalizedPosition=1;
+                });
+            }
 
             walletText = UIFactory.CreateText("Wallet", panel.transform, "0 МОНЕТ", 22, UiTheme.Gold, TextAnchor.MiddleRight);
             UIFactory.Anchor(walletText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-82f, -24f), new Vector2(360f, 40f));
@@ -90,7 +102,7 @@ namespace PixelZombieSurvivor.UI
             close.onClick.AddListener(() => shop.CloseShop());
 
             RectTransform scrollArea = UIFactory.CreateUIObject("ScrollArea", panel.transform);
-            UIFactory.Stretch(scrollArea, 28f, 74f, 28f, 98f);
+            UIFactory.Stretch(scrollArea, 28f, 74f, 28f, 126f);
 
             RectTransform viewport = UIFactory.CreateUIObject("Viewport", scrollArea);
             UIFactory.Stretch(viewport);
@@ -208,48 +220,46 @@ namespace PixelZombieSurvivor.UI
 
             GameDatabaseSO database = shop.Database;
 
-            AddSection("ОРУЖИЕ");
-            List<WeaponDataSO> weaponList = new List<WeaponDataSO>(database.Weapons);
-            weaponList.Sort((a, b) =>
+            switch(category)
             {
-                if (a == null) return 1;
-                if (b == null) return -1;
-                return a.Price.CompareTo(b.Price);
-            });
-
-            for (int i = 0; i < weaponList.Count; i++)
-            {
-                AddWeaponCard(weaponList[i]);
-            }
-
-            AddSection("ПОСТРОЙКИ");
-            List<BuildingDataSO> buildingList = new List<BuildingDataSO>(database.Buildings);
-            buildingList.Sort((a, b) =>
-            {
-                if (a == null) return 1;
-                if (b == null) return -1;
-                return a.Price.CompareTo(b.Price);
-            });
-
-            for (int i = 0; i < buildingList.Count; i++)
-            {
-                AddBuildingCard(buildingList[i]);
-            }
-
-            AddSection("РАСХОДНИКИ");
-            List<ConsumableDataSO> consumableList = new List<ConsumableDataSO>(database.Consumables);
-            consumableList.Sort((a, b) =>
-            {
-                if (a == null) return 1;
-                if (b == null) return -1;
-                return a.Price.CompareTo(b.Price);
-            });
-
-            for (int i = 0; i < consumableList.Count; i++)
-            {
-                AddConsumableCard(consumableList[i]);
+                case 0:
+                    AddSection("ОРУЖИЕ");
+                    var guns=new List<WeaponDataSO>(database.Weapons);
+                    guns.Sort((a,b)=>a.Price.CompareTo(b.Price));
+                    foreach(var gun in guns) AddWeaponCard(gun);
+                    break;
+                case 1:
+                    AddSection("ПОСТРОЙКИ");
+                    var structures=new List<BuildingDataSO>(database.Buildings);
+                    structures.Sort((a,b)=>a.Price.CompareTo(b.Price));
+                    foreach(var item in structures) AddBuildingCard(item);
+                    break;
+                case 2:
+                    AddSection("РАСХОДНИКИ");
+                    foreach(var item in database.Consumables) AddConsumableCard(item);
+                    break;
+                case 3:
+                    int count=0;
+                    foreach(var building in Building.BuildingBase.Active)
+                    {
+                        if(!building || !building.HasCell || !building.IsAlive || building.IsMaxLevel) continue;
+                        count++;
+                        AddCard(Building.DefenceModule.Icon(building.Data,building.Level+1),
+                            $"{building.Data.DisplayName}   {building.Cell}",
+                            $"Уровень {building.Level} → {building.Level+1}     HP {building.MaxHealth:0} → {building.Data.GetMaxHealth(building.Level+1):0}",
+                            building.NextUpgradeCost,false,() =>
+                            {
+                                if(building && building.HasCell && shop.IsOpen && !GameManager.Instance.IsPaused &&
+                                   GameManager.Instance.IsRunning && building.TryUpgrade()) SetStatus("Уровень повышен",true);
+                                Rebuild();
+                            });
+                    }
+                    if(count==0) AddSection("Нет доступных улучшений для построек");
+                    break;
             }
         }
+
+        private int category;
 
         private void AddWeaponCard(WeaponDataSO weapon)
         {
@@ -259,11 +269,13 @@ namespace PixelZombieSurvivor.UI
             }
 
             bool owned = shop.IsWeaponOwned(weapon);
+            var held=weapons.CurrentWeapon;
+            string comparison=held==null ? "" : $"   Урон к текущему {weapon.Damage-held.Data.Damage:+0.#;-0.#;0}";
             string description = string.IsNullOrWhiteSpace(weapon.Description) ? "Огнестрельное оружие." : weapon.Description;
             AddCard(
-                weapon.Icon,
+                NightBase.Gun(weapon),
                 weapon.DisplayName,
-                weapon.GetStatsLine() + $"\n{description}",
+                weapon.GetStatsLine() + comparison + $"\n{description}",
                 weapon.Price,
                 owned,
                 () =>

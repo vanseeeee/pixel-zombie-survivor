@@ -53,7 +53,7 @@ namespace PixelZombieSurvivor.Core
 
         private void Update()
         {
-            if (!Debug.isDebugBuild) return;
+            if (!Debug.isDebugBuild || (GameManager.Instance && GameManager.Instance.InTransit)) return;
             bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
             if (alt && Input.GetKeyDown(KeyCode.Alpha1))
             {
@@ -72,7 +72,7 @@ namespace PixelZombieSurvivor.Core
 
         public static void ToggleGodMode()
         {
-            if (!Debug.isDebugBuild) return;
+            if (!Debug.isDebugBuild || (GameManager.Instance && GameManager.Instance.InTransit)) return;
             GodMode = !GodMode;
 
             if (GodMode)
@@ -133,6 +133,7 @@ namespace PixelZombieSurvivor.Core
             var enemies = EnemyRegistry.Active;
             for (int i = enemies.Count - 1; i >= 0; i--)
             {
+                if(i>=enemies.Count) continue;
                 DamageableBehaviour enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive || enemy.Faction != Faction.Enemy)
                 {

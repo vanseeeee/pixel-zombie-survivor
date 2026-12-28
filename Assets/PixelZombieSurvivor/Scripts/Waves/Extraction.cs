@@ -16,7 +16,11 @@ namespace PixelZombieSurvivor.Waves
         private SpriteRenderer helicopter, shadow, rotor;
         private Vector3 origin;
 
-        private void Start() => startTime=Time.time;
+        private void Start()
+        {
+            startTime=Time.time;
+            previousKills=GameManager.Instance.WaveManager.TotalKills;
+        }
 
         public IEnumerator MoveToNext(WaveManager waves)
         {
@@ -122,7 +126,13 @@ namespace PixelZombieSurvivor.Waves
             GUI.Box(new Rect(x,y,450,148),victory?"КАМПАНИЯ ПРОЙДЕНА":"ЭВАКУАЦИЯ");
             GUI.Label(new Rect(x+20,y+36,414,60),summary);
             if(GUI.Button(new Rect(x+20,y+96,205,36),victory?"Бесконечный режим":"Продолжить")) proceed=true;
-            if(victory && GUI.Button(new Rect(x+235,y+96,191,36),"Завершить игру")) Application.Quit();
+            if(victory && GUI.Button(new Rect(x+235,y+96,191,36),"Завершить игру"))
+            {
+                PlayerPrefs.SetInt("PZS.Record",Mathf.Max(30,PlayerPrefs.GetInt("PZS.Record",0)));
+                PlayerPrefs.Save();
+                if(!Application.isBatchMode) Checkpoint.Clear();
+                GameManager.Instance.RestartGame();
+            }
         }
     }
 }

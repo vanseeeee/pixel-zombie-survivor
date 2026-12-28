@@ -42,8 +42,9 @@ namespace PixelZombieSurvivor.Core
             Vector3 targetPosition = new Vector3(target.position.x, target.position.y, transform.position.z);
             Vector3 next = Vector3.SmoothDamp(transform.position, targetPosition, ref velocity, smoothTime);
 
-            float pixels = 24 * Mathf.Max(1, Mathf.RoundToInt(cachedCamera.pixelHeight / 528f));
-            cachedCamera.orthographicSize = cachedCamera.pixelHeight / (2f * pixels);
+            float pixels = 24 * Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(
+                cachedCamera.pixelHeight / 576f,cachedCamera.pixelWidth / 960f)));
+            cachedCamera.orthographicSize = Mathf.Max(1,cachedCamera.pixelHeight) / (2f * pixels);
             float halfHeight = cachedCamera.orthographicSize;
             float halfWidth = halfHeight * cachedCamera.aspect;
             float x = ClampAxis(next.x, boundsCenter.x, boundsExtents.x, halfWidth);

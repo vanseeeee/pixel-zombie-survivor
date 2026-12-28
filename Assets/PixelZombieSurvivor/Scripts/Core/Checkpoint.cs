@@ -108,7 +108,18 @@ namespace PixelZombieSurvivor.Core
                 file.Write(bytes,0,bytes.Length);
                 file.Flush(true);
             }
-            if(File.Exists(path)) File.Replace(path+".tmp",path,path+".bak");
+            if(File.Exists(path))
+            {
+                // Preserve a known-good backup when recovery used it to enter the run.
+                bool healthy=false;
+                try
+                {
+                    var existing=JsonUtility.FromJson<Checkpoint>(File.ReadAllText(path));
+                    healthy=existing!=null && existing.Valid();
+                }
+                catch(ArgumentException) { healthy=false; }
+                File.Replace(path+".tmp",path,healthy ? path+".bak" : null);
+            }
             else File.Move(path+".tmp",path);
             return json;
         }
