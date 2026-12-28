@@ -63,7 +63,7 @@ namespace PixelZombieSurvivor.Core
                 PlayerPrefs.SetInt("PZS.Weather",enabledEffects?1:0);
                 ApplyVisibility();
             }
-            float t=Time.time;
+            float t=GameManager.Instance.InTransit ? Time.unscaledTime : Time.time;
             int sector=Sector.Instance.Index;
             for (int i=0;i<lights.Length;i++)
             {

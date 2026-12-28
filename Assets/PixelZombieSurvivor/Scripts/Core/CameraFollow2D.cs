@@ -68,7 +68,7 @@ namespace PixelZombieSurvivor.Core
 
         public void Shake(float strength, float duration = 0.08f)
         {
-            shakeStrength = Mathf.Max(shakeStrength, Mathf.Max(0f, strength));
+            shakeStrength = Mathf.Max(shakeStrength, Mathf.Max(0f, strength) * PlayerPrefs.GetFloat("PZS.Shake",1));
             // Duration is kept for readability/API symmetry; decay is handled per frame.
             shakeDecay = Mathf.Max(0.01f, shakeStrength / Mathf.Max(0.01f, duration));
         }

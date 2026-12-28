@@ -65,7 +65,8 @@ namespace PixelZombieSurvivor.Waves
             player.transform.localScale=Vector3.zero;
             body.position=Vector2.zero;
             player.transform.position=Vector3.zero;
-            victory=waves.CurrentWave==30;
+            var menu=game.GetComponent<StartMenu>();
+            victory=waves.CurrentWave==30 && (!menu || !menu.Endless);
             summary=$"{Sector.Names[Sector.Instance.Index]}   •   волн пройдено {waves.CurrentWave}\nУбито {waves.TotalKills-previousKills}   •   время {Time.time-startTime:0} с   •   возврат {refund}";
             previousKills=waves.TotalKills;
             float until=Time.unscaledTime+3;
@@ -111,7 +112,7 @@ namespace PixelZombieSurvivor.Waves
 
         private void OnGUI()
         {
-            if(!GameManager.Instance || !GameManager.Instance.InTransit) return;
+            if(!helicopter || !GameManager.Instance || !GameManager.Instance.InTransit) return;
             if(summary==null)
             {
                 GUI.Label(new Rect(30,Screen.height-50,260,32),"Пробел — пропустить");

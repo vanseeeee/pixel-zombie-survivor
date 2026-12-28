@@ -1,0 +1,145 @@
+using System.Collections;
+using UnityEngine;
+using PixelZombieSurvivor.Waves;
+
+namespace PixelZombieSurvivor.Core
+{
+    public sealed class StartMenu : MonoBehaviour
+    {
+        private GameManager game;
+        private Canvas canvas;
+        private int page;
+        private bool open=true;
+        private bool busy;
+        private int fps;
+        private float volume,shake;
+        private SpriteRenderer[] walkers;
+        public bool Endless {get; private set;}
+
+        public void Setup(GameManager manager, Canvas hud)
+        {
+            game=manager;
+            canvas=hud;
+            canvas.enabled=false;
+            game.SetTransit(true);
+            fps=PlayerPrefs.GetInt("PZS.FPS",120);
+            volume=PlayerPrefs.GetFloat("PZS.Volume",1);
+            shake=PlayerPrefs.GetFloat("PZS.Shake",1);
+            QualitySettings.vSyncCount=PlayerPrefs.GetInt("PZS.Sync",0);
+            AudioListener.volume=volume;
+            Application.targetFrameRate=fps;
+            walkers=new SpriteRenderer[4];
+            var scene=Sector.Instance.GetComponent<NightBase>();
+            for(int i=0;i<walkers.Length;i++)
+                walkers[i]=scene.Put("Patrol",NightBase.Clip(1,2,8)[0],0,0,8);
+        }
+
+        private void Update()
+        {
+            if(!open || busy) return;
+            for(int i=0;i<walkers.Length;i++)
+            {
+                float t=Time.unscaledTime;
+                walkers[i].transform.position=new Vector3(Mathf.Repeat(i*9+t*.82f,38)-19,6-i*4);
+                walkers[i].sprite=NightBase.Clip(i%4+1,2,8)[(int)(t*7+i)%8];
+            }
+        }
+
+        private void OnGUI()
+        {
+            if(!open || busy) return;
+            float scale=Mathf.Min(Screen.width/960f,Screen.height/600f);
+            var prior=GUI.matrix;
+            GUI.matrix=Matrix4x4.TRS(new Vector3(Screen.width*.11f,Screen.height*.5f-238*scale),Quaternion.identity,Vector3.one*scale);
+            GUILayout.BeginArea(new Rect(0,0,354,476),GUI.skin.box);
+            GUILayout.Space(20);
+            var title=new GUIStyle(GUI.skin.label){fontSize=24,alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
+            title.normal.textColor=new Color(1,.8f,.39f);
+            GUILayout.Label("PIXEL ZOMBIE SURVIVOR",title);
+            GUILayout.Space(14);
+            if(page==0)
+            {
+                if(Button("Новая игра")) Launch(false);
+                if(Button("Бесконечный режим")) Launch(true);
+                if(Button("Достижения")) page=1;
+                if(Button("Статистика")) page=2;
+                if(Button("Настройки")) page=3;
+                if(Button("Выход")) Application.Quit();
+            }
+            else
+            {
+                int record=PlayerPrefs.GetInt("PZS.Record",0);
+                if(page==1)
+                {
+                    foreach(int n in new[]{1,5,10,15,20,25,30})
+                        GUILayout.Label((record>=n?"[+] ":"[  ] ")+"Пройти волну "+n);
+                }
+                if(page==2)
+                {
+                    GUILayout.Label("Лучшая волна   "+record);
+                    GUILayout.Label("Всего убийств   "+PlayerPrefs.GetInt("PZS.Kills",0));
+                    GUILayout.Label("Начато забегов   "+PlayerPrefs.GetInt("PZS.Runs",0));
+                }
+                if(page==3)
+                {
+                    if(Button("Ограничение кадров   "+fps)) fps=fps==60?120:fps==120?144:60;
+                    if(Button("Вертикальная синхронизация   "+(QualitySettings.vSyncCount==0?"выкл":"вкл")))
+                        QualitySettings.vSyncCount=QualitySettings.vSyncCount==0?1:0;
+                    if(Button("Экран   "+Screen.width+" × "+Screen.height))
+                        Screen.SetResolution(Screen.width==1280?1920:1280,Screen.width==1280?1080:720,Screen.fullScreenMode);
+                    if(Button("Полный экран   "+(Screen.fullScreen?"вкл":"выкл"))) Screen.fullScreen=!Screen.fullScreen;
+                    GUILayout.Label("Громкость");
+                    volume=GUILayout.HorizontalSlider(volume,0,1);
+                    AudioListener.volume=volume;
+                    GUILayout.Label("Тряска камеры");
+                    shake=GUILayout.HorizontalSlider(shake,0,1);
+                    GUILayout.Label("F8  Погода      Esc  Назначение клавиш в игре");
+                }
+                GUILayout.Space(10);
+                if(Button("Назад"))
+                {
+                    PlayerPrefs.SetFloat("PZS.Volume",volume);
+                    PlayerPrefs.SetFloat("PZS.Shake",shake);
+                    PlayerPrefs.SetInt("PZS.Sync",QualitySettings.vSyncCount);
+                    PlayerPrefs.SetInt("PZS.FPS",fps);
+                    Application.targetFrameRate=fps;
+                    PlayerPrefs.Save();
+                    page=0;
+                }
+            }
+            GUILayout.EndArea();
+            GUI.matrix=prior;
+        }
+
+        private static bool Button(string text) => GUILayout.Button(text,GUILayout.Height(46));
+
+
+        private int lastKills;
+        private void Record(int wave)
+        {
+            PlayerPrefs.SetInt("PZS.Record",Mathf.Max(wave,PlayerPrefs.GetInt("PZS.Record",0)));
+            PlayerPrefs.Save();
+        }
+
+        private void CountKills(int kills)
+        {
+            PlayerPrefs.SetInt("PZS.Kills",PlayerPrefs.GetInt("PZS.Kills",0)+Mathf.Max(0,kills-lastKills));
+            lastKills=kills;
+        }
+
+        private void Launch(bool endless)
+        {
+            if(busy) return;
+            busy=true;
+            Endless=endless;
+            foreach(var walker in walkers) Destroy(walker.gameObject);
+            PlayerPrefs.SetInt("PZS.Runs",PlayerPrefs.GetInt("PZS.Runs",0)+1);
+            game.WaveManager.WaveCompleted+=Record;
+            game.WaveManager.KillsChanged+=CountKills;
+            game.WaveManager.BeginRun();
+            canvas.enabled=true;
+            game.SetTransit(false);
+            open=false;
+        }
+    }
+}

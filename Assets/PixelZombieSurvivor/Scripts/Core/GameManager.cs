@@ -63,7 +63,7 @@ namespace PixelZombieSurvivor.Core
             {
                 waveManager.KillsChanged += HandleKillsChanged;
                 SetState(GameState.Intermission, true);
-                waveManager.BeginRun();
+                if (Application.isBatchMode) waveManager.BeginRun();
             }
             else
             {

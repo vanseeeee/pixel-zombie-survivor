@@ -33,6 +33,7 @@ namespace PixelZombieSurvivor.Core
             Canvas canvas = CreateCanvas();
             HudController hud = CreateHud(canvas.transform, manager);
             ShopUIController shop = CreateShop(canvas.transform, manager);
+            if (!Application.isBatchMode) manager.gameObject.AddComponent<StartMenu>().Setup(manager,canvas);
 
             if (hud == null || shop == null)
             {
