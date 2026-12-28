@@ -1,0 +1,101 @@
+using PixelZombieSurvivor.Core;
+using UnityEngine;
+
+namespace PixelZombieSurvivor.Combat
+{
+    public sealed class CombatEffects : SingletonBehaviour<CombatEffects>
+    {
+        private struct Particle
+        {
+            public SpriteRenderer view;
+            public Vector3 velocity;
+            public float remaining, duration, floor, spin;
+            public Color color;
+            public bool bounce;
+        }
+
+        private readonly Particle[] pool = new Particle[256];
+        private int cursor;
+        private readonly System.Random noise = new System.Random();
+        private float Unit() => (float)noise.NextDouble();
+        private static readonly Color Brass = new Color(1,.68f,.18f);
+        private static readonly Color Blood = new Color(.47f,.035f,.09f);
+
+        private void Emit(Sprite sprite, Vector3 p, Vector3 v, float w, float h,
+                          Color color, float life, float angle, bool bounce=false)
+        {
+            ref Particle item=ref pool[cursor];
+            cursor=(cursor+1)%pool.Length;
+            if (!item.view)
+            {
+                var obj=new GameObject("Combat FX");
+                obj.transform.SetParent(transform,false);
+                item.view=obj.AddComponent<SpriteRenderer>();
+            }
+            item.view.enabled=true;
+            item.view.sprite=sprite;
+            item.view.color=item.color=color;
+            item.velocity=v;
+            item.duration=item.remaining=life;
+            item.bounce=bounce;
+            item.spin=bounce?Unit()*840-420:0;
+            item.floor=p.y-.25f-Unit()*.4f;
+            item.view.sortingOrder=21;
+            item.view.transform.SetPositionAndRotation(p,Quaternion.Euler(0,0,angle));
+            item.view.transform.localScale=new Vector3(w,h,1);
+        }
+
+        public void Shot(Vector3 p, Vector3 aim, float strength)
+        {
+            float angle=Mathf.Atan2(aim.y,aim.x)*Mathf.Rad2Deg;
+            Emit(NightBase.Cut(256,496,32,16),p+aim*.33f,aim*2,strength,.62f,Color.white,.085f,angle);
+            var glow=NightBase.Cut(384,208,128,80);
+            Emit(glow,p,Vector3.zero,strength,strength,Brass,.11f,0);
+            Emit(glow,p,Vector3.up*.68f+aim*.55f,.21f,.31f,new Color(.72f,.81f,.86f,.42f),.49f,0);
+            Emit(RuntimeSprites.White,p-aim*.48f,new Vector3(Unit()*4-2,2+Unit()),.13f,.052f,Brass,14,angle,true);
+        }
+
+        public void Impact(Vector3 p, bool flesh)
+        {
+            for(int i=0;i<5;i++)
+            {
+                float a=Unit()*Mathf.PI*2;
+                Vector3 v=new Vector3(Mathf.Cos(a),Mathf.Sin(a))*(1+Unit()*3);
+                Emit(RuntimeSprites.White,p,v,.07f+Unit()*.11f,.05f,
+                     flesh?Blood:i%2==0?Brass:Color.gray,flesh?18:.32f,a*Mathf.Rad2Deg,true);
+            }
+        }
+
+        private void Update()
+        {
+            float dt=Time.deltaTime;
+            for(int i=0;i<pool.Length;i++)
+            {
+                ref Particle q=ref pool[i];
+                if(q.remaining<=0) continue;
+                q.remaining-=dt;
+                if(q.remaining<=0) { q.view.enabled=false; continue; }
+                var tr=q.view.transform;
+                if(q.bounce && q.view.sortingOrder>0)
+                {
+                    q.velocity.y-=16*dt;
+                    tr.Rotate(0,0,q.spin*dt);
+                    if(tr.position.y<=q.floor && q.velocity.y<0)
+                    {
+                        q.velocity.y*=-.33f;
+                        q.velocity.x*=.6f;
+                        if(q.velocity.y<.65f)
+                        {
+                            q.velocity=Vector3.zero;
+                            q.view.sortingOrder=-30;
+                        }
+                    }
+                }
+                tr.position+=q.velocity*dt;
+                Color c=q.color;
+                c.a*=Mathf.Clamp01(q.remaining/Mathf.Min(1,q.duration));
+                q.view.color=c;
+            }
+        }
+    }
+}

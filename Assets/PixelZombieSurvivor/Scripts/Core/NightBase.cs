@@ -110,6 +110,7 @@ namespace PixelZombieSurvivor.Core
             Put("Checkpoint",Cut(384,144,64,64),-6.7f,9.8f,-18);
             Put("Wreck",Cut(192,208,96,80),-14,-8,-10);
             gameObject.AddComponent<NightWeather>();
+            gameObject.AddComponent<Combat.CombatEffects>();
         }
     }
 }

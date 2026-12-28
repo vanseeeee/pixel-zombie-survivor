@@ -34,6 +34,8 @@ namespace PixelZombieSurvivor.Player
         private float nextShotTime;
         public float Recoil { get; private set; }
         private float drawTilt;
+        private float reloadStart;
+        public float ReloadProgress => IsReloading ? Mathf.Clamp01((Time.time-reloadStart)/CurrentWeapon.Data.ReloadTime) : 0;
         private Coroutine reloadRoutine;
         private bool shopOpen;
         private bool placingBuilding;
@@ -302,6 +304,7 @@ namespace PixelZombieSurvivor.Player
             }
 
             Recoil = Mathf.Clamp(.35f + weapon.Data.ShotInterval*1.6f,.4f,1);
+            CombatEffects.Instance?.Shot(muzzle.position, weaponPivot.right, Recoil);
             nextShotTime = Time.time + weapon.Data.ShotInterval;
             AmmoChanged?.Invoke();
 
@@ -365,6 +368,7 @@ namespace PixelZombieSurvivor.Player
 
         private IEnumerator ReloadRoutine(WeaponRuntime weapon)
         {
+            reloadStart = Time.time;
             weapon.IsReloading = true;
             ReloadStateChanged?.Invoke(true);
             yield return new WaitForSeconds(weapon.Data.ReloadTime);

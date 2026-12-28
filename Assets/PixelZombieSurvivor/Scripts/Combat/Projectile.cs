@@ -202,6 +202,7 @@ namespace PixelZombieSurvivor.Combat
                 if (collider.GetComponentInParent<ProjectileBlocker>() != null)
                 {
                     body.position = hit.point;
+                    CombatEffects.Instance?.Impact(hit.point,false);
                     Despawn();
                     return true;
                 }
@@ -217,6 +218,7 @@ namespace PixelZombieSurvivor.Combat
                     continue;
                 }
 
+                CombatEffects.Instance?.Impact(hit.point,damageable.Faction == Faction.Enemy);
                 damageable.TakeDamage(new DamageInfo(
                     damage,
                     hit.point,
@@ -257,6 +259,7 @@ namespace PixelZombieSurvivor.Combat
             }
 
             Vector2 hitPoint = other.ClosestPoint(transform.position);
+            CombatEffects.Instance?.Impact(hitPoint,damageable.Faction == Faction.Enemy);
             damageable.TakeDamage(new DamageInfo(
                 damage,
                 hitPoint,
