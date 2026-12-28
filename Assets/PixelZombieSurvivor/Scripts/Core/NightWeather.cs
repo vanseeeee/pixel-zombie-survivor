@@ -15,6 +15,7 @@ namespace PixelZombieSurvivor.Core
         private readonly Color amber = new Color(1,.51f,.11f);
         private readonly Color blue = new Color(.44f,.67f,1);
         private float intensity;
+        private float elapsed;
         private float nextBolt = 9;
         private float lightning;
         private bool enabledEffects;
@@ -44,7 +45,7 @@ namespace PixelZombieSurvivor.Core
             flash=scene.Put("Lightning",RuntimeSprites.White,0,0,27);
             flash.transform.localScale=new Vector3(40,24,1);
             ApplyVisibility();
-            Update();
+            Animate();
         }
 
         private void ApplyVisibility()
@@ -63,7 +64,14 @@ namespace PixelZombieSurvivor.Core
                 PlayerPrefs.SetInt("PZS.Weather",enabledEffects?1:0);
                 ApplyVisibility();
             }
-            float t=GameManager.Instance.InTransit ? Time.unscaledTime : Time.time;
+            Animate();
+        }
+
+        private void Animate()
+        {
+            float dt=GameManager.Instance.InTransit ? Time.unscaledDeltaTime : Time.deltaTime;
+            elapsed+=dt;
+            float t=elapsed;
             int sector=Sector.Instance.Index;
             for (int i=0;i<lights.Length;i++)
             {
@@ -79,7 +87,7 @@ namespace PixelZombieSurvivor.Core
                 nextBolt=t+13+6*Mathf.Sin(t);
                 lightning=.27f;
             }
-            lightning=Mathf.MoveTowards(lightning,0,Time.deltaTime*1.35f);
+            lightning=Mathf.MoveTowards(lightning,0,dt*1.35f);
             flash.color=new Color(.69f,.8f,1,lightning);
             for (int i=0;i<rain.Length;i++)
             {
@@ -88,6 +96,11 @@ namespace PixelZombieSurvivor.Core
                 var drop=rain[i];
                 float x=Mathf.Repeat(i*17.27f-t*3.1f,40)-20;
                 float y=12-24*age;
+                if(sector==0)
+                {
+                    float floor=11-Mathf.Repeat(i*9.163f,22);
+                    y=Mathf.Repeat(floor+12+(.93f-Mathf.Min(.93f,age))*24,24)-12;
+                }
                 if (sector==3) y=12-24*Mathf.Repeat(i*.618034f+t*.24f,1);
                 if (sector==1 || sector==5) y=-y;
                 drop.transform.SetPositionAndRotation(new Vector3(x,y),Quaternion.Euler(0,0,hit?0:-14));

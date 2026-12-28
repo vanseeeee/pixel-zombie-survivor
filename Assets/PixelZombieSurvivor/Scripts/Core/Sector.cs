@@ -14,6 +14,7 @@ namespace PixelZombieSurvivor.Core
         private static readonly Dictionary<RectInt,Sprite> cache=new Dictionary<RectInt,Sprite>();
         private readonly List<SpriteRenderer> floor=new List<SpriteRenderer>();
         private readonly List<Sprite> original=new List<Sprite>();
+        private readonly List<Sprite> originalProps=new List<Sprite>();
         private readonly List<SpriteRenderer> props=new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> hazards=new List<SpriteRenderer>();
         private NightBase scene;
@@ -41,7 +42,7 @@ namespace PixelZombieSurvivor.Core
                 switch(renderer.name)
                 {
                     case "Asphalt": floor.Add(renderer); original.Add(renderer.sprite); break;
-                    case "Perimeter": props.Add(renderer); break;
+                    case "Perimeter": props.Add(renderer); originalProps.Add(renderer.sprite); break;
                 }
             }
         }
@@ -54,8 +55,8 @@ namespace PixelZombieSurvivor.Core
                 floor[i].sprite=index==0?original[i]:Region((i*13+i/11)%8*48,128+(index-1)*48,48,48);
                 if(i%60==59) yield return null;
             }
-            foreach(var prop in props)
-                prop.sprite=index==0?NightBase.Cut(192,144,96,64):Region(384,128+(index-1)*48,64,48);
+            for(int i=0;i<props.Count;i++)
+                props[i].sprite=index==0?originalProps[i]:Region(384,128+(index-1)*48,64,48);
             foreach(var h in hazards) Destroy(h.gameObject);
             hazards.Clear();
             if(index==0) yield break;

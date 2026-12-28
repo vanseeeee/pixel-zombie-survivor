@@ -40,7 +40,9 @@ namespace PixelZombieSurvivor.Waves
                 b.Demolish(false);
             }
             CurrencyManager.Instance.Add(refund);
+            var cameraRig=FindAnyObjectByType<CameraFollow2D>();
             var player=game.Player;
+            var originalScale=player.transform.localScale;
             var body=player.GetComponent<Rigidbody2D>();
             body.linearVelocity=Vector2.zero;
             body.simulated=false;
@@ -59,6 +61,7 @@ namespace PixelZombieSurvivor.Waves
                 clock+=Time.unscaledDeltaTime;
                 skip=Input.GetKeyDown(KeyCode.Space);
                 float land=Mathf.SmoothStep(0,1,clock/1.6f);
+                if(cameraRig) cameraRig.ExtractionView=land;
                 float takeoff=Mathf.SmoothStep(0,1,(clock-2.6f)/1.4f);
                 Vector3 pad=Vector3.Lerp(origin,Vector3.zero,land);
                 Fly(pad+Vector3.right*((land-1)*25+takeoff*25),1-land+takeoff);
@@ -79,6 +82,7 @@ namespace PixelZombieSurvivor.Waves
                 if(!victory && Input.GetKeyDown(KeyCode.Space)) skip=true;
                 yield return null;
             }
+            if(victory && menu) menu.EnterEndless();
             summary=null;
             yield return Sector.Instance.Load(waves.CurrentWave/5%6);
             clock=0;
@@ -87,16 +91,18 @@ namespace PixelZombieSurvivor.Waves
                 clock+=Time.unscaledDeltaTime;
                 skip=Input.GetKeyDown(KeyCode.Space);
                 float f=Mathf.SmoothStep(0,1,clock/1.3f);
+                if(cameraRig) cameraRig.ExtractionView=1-f;
                 Fly(Vector3.left*24*(1-f),1-f);
                 if(clock>1.3f)
                 {
-                    player.transform.localScale=Vector3.one;
+                    player.transform.localScale=originalScale;
                     player.transform.position=Vector3.down*((clock-1.3f)*2);
                 }
                 yield return null;
             }
-            player.transform.localScale=Vector3.one;
+            player.transform.localScale=originalScale;
             player.transform.position=Vector3.down*1.4f;
+            if(cameraRig) cameraRig.ExtractionView=0;
             body.simulated=true;
             body.position=player.transform.position;
             Destroy(helicopter.gameObject);

@@ -15,6 +15,7 @@ namespace PixelZombieSurvivor.Core
         private Vector3 velocity;
         private float shakeStrength;
         private Camera cachedCamera;
+        public float ExtractionView { get; set; }
 
         public Camera Camera => cachedCamera;
 
@@ -40,11 +41,13 @@ namespace PixelZombieSurvivor.Core
             }
 
             Vector3 targetPosition = new Vector3(target.position.x, target.position.y, transform.position.z);
-            Vector3 next = Vector3.SmoothDamp(transform.position, targetPosition, ref velocity, smoothTime);
+            Vector3 next = Vector3.SmoothDamp(transform.position, targetPosition, ref velocity, smoothTime, Mathf.Infinity, Time.unscaledDeltaTime);
 
             float pixels = 24 * Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(
                 cachedCamera.pixelHeight / 576f,cachedCamera.pixelWidth / 960f)));
             cachedCamera.orthographicSize = Mathf.Max(1,cachedCamera.pixelHeight) / (2f * pixels);
+            float overview = Mathf.Max(12f, 20f / Mathf.Max(.01f,cachedCamera.aspect));
+            cachedCamera.orthographicSize = Mathf.Lerp(cachedCamera.orthographicSize, overview, ExtractionView);
             float halfHeight = cachedCamera.orthographicSize;
             float halfWidth = halfHeight * cachedCamera.aspect;
             float x = ClampAxis(next.x, boundsCenter.x, boundsExtents.x, halfWidth);

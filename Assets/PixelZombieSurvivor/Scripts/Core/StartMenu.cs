@@ -18,6 +18,7 @@ namespace PixelZombieSurvivor.Core
         private float volume,shake;
         private SpriteRenderer[] walkers;
         public bool Endless {get; private set;}
+        public void EnterEndless() => Endless=true;
 
         public void Setup(GameManager manager, Canvas hud)
         {
