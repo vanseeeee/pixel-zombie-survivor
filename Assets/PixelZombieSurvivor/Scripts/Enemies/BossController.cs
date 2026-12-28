@@ -10,7 +10,7 @@ using UnityEngine;
 namespace PixelZombieSurvivor.Enemies
 {
     /// <summary>
-    /// Wave-25 boss. It chases the player, smashes buildings in melee, fires acid
+    /// Sector boss. It chases the player, smashes buildings in melee, fires acid
     /// volleys at range and summons minions. Its three phases shorten cooldowns as
     /// health drops. The HUD listens to the static spawn/defeat events for the boss bar.
     /// </summary>
@@ -117,6 +117,23 @@ namespace PixelZombieSurvivor.Enemies
             }
         }
 
+        private int sector;
+        private float chargeUntil;
+        private Vector2 chargeDirection;
+
+        public void ConfigureSector(int index)
+        {
+            sector=index;
+            displayName=new[] {"МЯСНИК","ТОКСИЧНЫЙ ГИГАНТ","КОРОЛЕВА УЛЬЯ","ЛЕДЯНОЙ ТАРАН","ВОЕННЫЙ МУТАНТ","СЕРДЦЕ ЗАРАЖЕНИЯ"}[index];
+            if (visual) visual.sprite=Sector.Region(80*index,368,80,80);
+            if (index==0 || index==3) preferredDistance=1.3f;
+            if (index==1) { projectileColor=Color.green; volleyCount=7; }
+            if (index==2) { summonCooldown=5; summonCount=5; }
+            if (index==3) { meleeRadius=4; projectileColor=Color.cyan; }
+            if (index==4) { volleyCooldown=1.9f; projectileSpeed=12; }
+            if (index==5) { volleyCount=12; volleySpread=180; summonCooldown=6; }
+        }
+
         public void Initialize(
             PlayerHealth playerTarget,
             WaveManager ownerWaveManager,
@@ -187,10 +204,18 @@ namespace PixelZombieSurvivor.Enemies
             }
             else if (distance > meleeRange && Time.time >= nextVolleyTime)
             {
-                FireVolley(toTarget.normalized);
+                if (sector==0 || sector==3 || (sector==5 && phase>1))
+                {
+                    chargeDirection=toTarget.normalized;
+                    chargeUntil=Time.time+1.15f;
+                    nextVolleyTime=Time.time+5/PhaseSpeed();
+                    CombatEffects.Instance?.Beam(transform.position,transform.position+(Vector3)chargeDirection*6,Color.red,.24f);
+                    if (sector==5) FireVolley(chargeDirection);
+                }
+                else FireVolley(toTarget.normalized);
             }
 
-            if (Time.time >= nextSummonTime)
+            if ((sector==2 || sector>=4) && Time.time >= nextSummonTime)
             {
                 SummonMinions();
             }
@@ -198,6 +223,15 @@ namespace PixelZombieSurvivor.Enemies
 
         private void FixedUpdate()
         {
+            if (IsAlive && Time.time<chargeUntil)
+            {
+                if (chargeUntil-Time.time<.6f)
+                {
+                    Vector2 to=body.position+chargeDirection*(10*Time.fixedDeltaTime);
+                    body.MovePosition(GridManager.Instance.ClampToArena(to,1.3f));
+                }
+                return;
+            }
             if (!IsAlive || !moving || target == null || targetTransform == null)
             {
                 return;
@@ -270,6 +304,7 @@ namespace PixelZombieSurvivor.Enemies
             if (player != null && player.IsAlive &&
                 ((Vector2)player.transform.position - center).sqrMagnitude <= meleeRadius * meleeRadius)
             {
+                if(sector==3) player.GetComponent<PlayerController>().Freeze(2);
                 player.TakeDamage(new DamageInfo(damage, center, Vector2.right, Faction.Enemy, gameObject));
             }
 
@@ -285,7 +320,7 @@ namespace PixelZombieSurvivor.Enemies
                 if (toBuilding.sqrMagnitude <= meleeRadius * meleeRadius)
                 {
                     building.TakeDamage(new DamageInfo(
-                        damage * 1.15f,
+                        damage * (sector==3 ? 3f : 1.15f),
                         building.transform.position,
                         toBuilding.normalized,
                         Faction.Enemy,
@@ -359,6 +394,7 @@ namespace PixelZombieSurvivor.Enemies
 
         protected override void OnDeath()
         {
+            CombatEffects.Instance?.Shot(transform.position,Vector3.up,2.4f);
             EnemyRegistry.Unregister(this);
             if (ActiveBoss == this)
             {

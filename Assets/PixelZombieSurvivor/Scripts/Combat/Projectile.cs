@@ -320,6 +320,8 @@ namespace PixelZombieSurvivor.Combat
             }
         }
 
+        public void Recall() => Despawn();
+
         private void Despawn()
         {
             if (despawned)

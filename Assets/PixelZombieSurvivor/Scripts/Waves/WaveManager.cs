@@ -15,7 +15,7 @@ namespace PixelZombieSurvivor.Waves
     /// Endless wave loop: intermission -> spawn/fight -> intermission.
     /// Scaling is read from WaveSettingsSO, while individual zombie stats come
     /// from ZombieDataSO. WaveManager is the only owner of alive enemy bookkeeping.
-    /// Wave 25 spawns the boss; its summoned minions are tracked in the same list.
+    /// Each fifth wave spawns a boss; its summoned minions are tracked in the same list.
     /// </summary>
     public sealed class WaveManager : MonoBehaviour
     {
@@ -28,8 +28,7 @@ namespace PixelZombieSurvivor.Waves
         [SerializeField, Min(0f)] private float spawnPointJitter = 0.65f;
         [SerializeField] private Transform zombieParent;
 
-        [Header("Boss")]
-        [SerializeField, Min(1)] private int bossWave = 25;
+        private Extraction extraction;
 
         private readonly List<Zombie> aliveZombies = new List<Zombie>();
         private GameDatabaseSO database;
@@ -57,7 +56,7 @@ namespace PixelZombieSurvivor.Waves
         public float SecondsUntilNextWave { get; private set; }
         public bool IsWaveActive { get; private set; }
         public bool IsRunning => runRoutine != null;
-        public int BossWave => bossWave;
+        public int BossWave => ((Mathf.Max(1,CurrentWave)-1)/5+1)*5;
         public bool BossActive => activeBoss != null && activeBoss.IsAlive;
         public BossController ActiveBoss => activeBoss;
 
@@ -179,12 +178,14 @@ namespace PixelZombieSurvivor.Waves
 
         private IEnumerator RunLoop()
         {
+            extraction = gameObject.AddComponent<Extraction>();
             // Let the UI subscribe before the first "ready" event goes out.
             yield return null;
 
             while (GameManager.Instance == null || GameManager.Instance.State != GameState.GameOver)
             {
                 yield return WaitForStart(CurrentWave + 1);
+                if (GameManager.Instance && !GameManager.Instance.IsRunning) break;
 
                 CurrentWave++;
                 IsWaveActive = true;
@@ -200,6 +201,8 @@ namespace PixelZombieSurvivor.Waves
                 }
 
                 CollectDroppedCoins();
+                GameManager.Instance?.NotifyWaveState(GameState.Intermission);
+                if (CurrentWave % 5 == 0) yield return extraction.MoveToNext(this);
                 WaveCompleted?.Invoke(CurrentWave);
             }
 
@@ -248,10 +251,10 @@ namespace PixelZombieSurvivor.Waves
         {
             int zombieCount = settings.GetZombieCount(waveNumber);
             int maxAlive = settings.GetMaxAlive(waveNumber);
-            bool isBossWave = waveNumber == bossWave && database != null && database.BossPrefab != null;
+            bool isBossWave = waveNumber % 5 == 0 && database != null && database.BossPrefab != null;
             if (isBossWave)
             {
-                // The boss is the star of wave 25: thin out the regular spawns so
+                // On boss waves: thin out the regular spawns so
                 // the fight stays readable and the boss bar does not share the stage
                 // with a full wall of zombies.
                 zombieCount = Mathf.Max(6, zombieCount / 2);
@@ -316,10 +319,11 @@ namespace PixelZombieSurvivor.Waves
                 return;
             }
 
+            boss.ConfigureSector((waveNumber/5-1)%6);
             boss.Initialize(
                 player,
                 this,
-                1f,
+                .16f + .034f*waveNumber,
                 settings.GetDamageMultiplier(waveNumber),
                 settings.GetSpeedMultiplier(waveNumber),
                 settings.GetCoinMultiplier(waveNumber));
@@ -444,6 +448,19 @@ namespace PixelZombieSurvivor.Waves
             if (activeBoss == boss)
             {
                 activeBoss = null;
+                if (CurrentWave % 5 == 0 && IsWaveActive)
+                {
+                    pendingZombies=0;
+                    for(int i=aliveZombies.Count-1;i>=0;i--)
+                    {
+                        var z=aliveZombies[i];
+                        if(!z) continue;
+                        z.Died-=HandleZombieDied;
+                        z.gameObject.SetActive(false);
+                        Destroy(z.gameObject);
+                    }
+                    aliveZombies.Clear();
+                }
             }
 
             totalKills++;

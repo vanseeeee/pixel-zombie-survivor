@@ -27,7 +27,15 @@ namespace PixelZombieSurvivor.Core
         public event Action<bool> PauseChanged;
 
         public GameState State { get; private set; } = GameState.Intermission;
-        public bool IsPaused { get; private set; }
+        private bool pausedByUser;
+        public bool InTransit { get; private set; }
+        public bool IsPaused => pausedByUser || InTransit;
+
+        public void SetTransit(bool active)
+        {
+            InTransit = active;
+            Time.timeScale = IsPaused ? 0f : 1f;
+        }
         public PlayerHealth Player => player;
         public WaveManager WaveManager => waveManager;
         public ShopManager ShopManager => shopManager;
@@ -97,12 +105,12 @@ namespace PixelZombieSurvivor.Core
 
         public void SetPaused(bool paused)
         {
-            if (State == GameState.GameOver || IsPaused == paused)
+            if (InTransit || State == GameState.GameOver || IsPaused == paused)
             {
                 return;
             }
 
-            IsPaused = paused;
+            pausedByUser = paused;
             Time.timeScale = paused ? 0f : 1f;
             PauseChanged?.Invoke(IsPaused);
         }
@@ -125,7 +133,7 @@ namespace PixelZombieSurvivor.Core
             }
 
             SetState(GameState.GameOver);
-            IsPaused = false;
+            pausedByUser = false;
             Time.timeScale = 0f;
 
             if (waveManager != null)
@@ -146,7 +154,7 @@ namespace PixelZombieSurvivor.Core
 
         public void RestartGame()
         {
-            IsPaused = false;
+            pausedByUser = false;
             Time.timeScale = 1f;
             Scene activeScene = SceneManager.GetActiveScene();
             if (activeScene.buildIndex >= 0)
