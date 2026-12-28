@@ -42,7 +42,7 @@ namespace PixelZombieSurvivor.Building
             }
 
             int level = Mathf.Max(1, building.Level);
-            float range = data.GetTurretRange(level);
+            float range = data.GetTurretRange(level)*(1+.15f*Player.PlayerBuffs.Rank(Player.BuffType.Radar));
 
             if (Time.time >= nextRetargetTime || target == null || !target.IsAlive)
             {
@@ -85,7 +85,7 @@ namespace PixelZombieSurvivor.Building
             }
 
             Fire(data, level, toTarget.normalized, muzzlePosition);
-            nextFireTime = Time.time + data.GetTurretShotInterval(level);
+            nextFireTime = Time.time + data.GetTurretShotInterval(level)/(1+.25f*Player.PlayerBuffs.Rank(Player.BuffType.Servo));
         }
 
         private void Fire(BuildingDataSO data, int level, Vector2 direction, Vector2 muzzlePosition)
@@ -104,9 +104,9 @@ namespace PixelZombieSurvivor.Building
             Projectile projectile = projectileObject != null ? projectileObject.GetComponent<Projectile>() : null;
             projectile?.Launch(
                 direction,
-                data.GetTurretDamage(level),
+                data.GetTurretDamage(level)*(1+.25f*Player.PlayerBuffs.Rank(Player.BuffType.Power)),
                 data.TurretProjectileSpeed,
-                data.GetTurretRange(level) + 2f,
+                data.GetTurretRange(level)*(1+.15f*Player.PlayerBuffs.Rank(Player.BuffType.Radar)) + 2f,
                 Faction.Player,
                 gameObject,
                 data.TurretProjectileColor);

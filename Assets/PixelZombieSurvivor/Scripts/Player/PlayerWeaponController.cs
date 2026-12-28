@@ -34,8 +34,8 @@ namespace PixelZombieSurvivor.Player
         private float nextShotTime;
         public float Recoil { get; private set; }
         private float drawTilt;
-        private float reloadStart;
-        public float ReloadProgress => IsReloading ? Mathf.Clamp01((Time.time-reloadStart)/CurrentWeapon.Data.ReloadTime) : 0;
+        private float reloadStart, reloadSeconds;
+        public float ReloadProgress => IsReloading ? Mathf.Clamp01((Time.time-reloadStart)/reloadSeconds) : 0;
         private Coroutine reloadRoutine;
         private bool shopOpen;
         private bool placingBuilding;
@@ -305,7 +305,7 @@ namespace PixelZombieSurvivor.Player
 
             Recoil = Mathf.Clamp(.35f + weapon.Data.ShotInterval*1.6f,.4f,1);
             CombatEffects.Instance?.Shot(muzzle.position, weaponPivot.right, Recoil);
-            nextShotTime = Time.time + weapon.Data.ShotInterval;
+            nextShotTime = Time.time + weapon.Data.ShotInterval / (1+.18f*PlayerBuffs.Rank(BuffType.Rate)+.6f*PlayerBuffs.Rank(BuffType.Heat));
             AmmoChanged?.Invoke();
 
             if (database == null || database.BulletPrefab == null)
@@ -315,8 +315,9 @@ namespace PixelZombieSurvivor.Player
             }
 
             float baseAngle = weaponPivot.eulerAngles.z;
-            float spread = weapon.Data.SpreadDegrees;
-            for (int i = 0; i < weapon.Data.Pellets; i++)
+            float spread = weapon.Data.SpreadDegrees * Mathf.Pow(.75f,PlayerBuffs.Rank(BuffType.Aim)) * (1+.5f*PlayerBuffs.Rank(BuffType.Double));
+            int extra = PlayerBuffs.Rank(BuffType.Pellet)+2*PlayerBuffs.Rank(BuffType.Double);
+            for (int i = 0; i < weapon.Data.Pellets+extra; i++)
             {
                 float angle = baseAngle + UnityEngine.Random.Range(-spread * 0.5f, spread * 0.5f);
                 Vector2 direction = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
@@ -333,9 +334,9 @@ namespace PixelZombieSurvivor.Player
                 Projectile projectile = bulletObject.GetComponent<Projectile>();
                 projectile?.Launch(
                     direction,
-                    weapon.Data.Damage,
-                    weapon.Data.ProjectileSpeed,
-                    weapon.Data.Range,
+                    weapon.Data.Damage*(1+.2f*PlayerBuffs.Rank(BuffType.Damage)+.55f*PlayerBuffs.Rank(BuffType.Berserk)),
+                    weapon.Data.ProjectileSpeed*(1+.3f*PlayerBuffs.Rank(BuffType.Velocity)),
+                    weapon.Data.Range*(1+.25f*PlayerBuffs.Rank(BuffType.Range)),
                     Faction.Player,
                     gameObject,
                     weapon.Data.ProjectileColor);
@@ -371,7 +372,9 @@ namespace PixelZombieSurvivor.Player
             reloadStart = Time.time;
             weapon.IsReloading = true;
             ReloadStateChanged?.Invoke(true);
-            yield return new WaitForSeconds(weapon.Data.ReloadTime);
+            reloadSeconds = weapon.Data.ReloadTime * Mathf.Pow(.85f,PlayerBuffs.Rank(BuffType.Reload)) *
+                (1+.3f*PlayerBuffs.Rank(BuffType.Heat));
+            yield return new WaitForSeconds(reloadSeconds);
 
             if (CurrentWeapon == weapon)
             {

@@ -127,8 +127,8 @@ namespace PixelZombieSurvivor.Player
             }
 
             dashDirection = direction.normalized;
-            dashUntil = Time.time + dashDuration;
-            dashReadyAt = dashUntil + dashCooldown;
+            dashUntil = Time.time + dashDuration * (1+.2f*PlayerBuffs.Rank(BuffType.Leap));
+            dashReadyAt = dashUntil + dashCooldown * Mathf.Pow(.8f,PlayerBuffs.Rank(BuffType.Dash));
 
             health?.GrantInvulnerability(dashInvulnerability);
             AudioService.Instance?.PlayDash();

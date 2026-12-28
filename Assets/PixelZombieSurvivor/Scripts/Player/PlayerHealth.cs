@@ -49,7 +49,8 @@ namespace PixelZombieSurvivor.Player
                 return;
             }
 
-            float remaining = damage.Amount;
+            float remaining = damage.Amount * Mathf.Pow(.9f, PlayerBuffs.Rank(BuffType.Armor)) *
+                (1 + .2f*PlayerBuffs.Rank(BuffType.Berserk) + .15f*PlayerBuffs.Rank(BuffType.Stim));
             if (shield > 0f)
             {
                 float absorbed = Mathf.Min(shield, remaining);

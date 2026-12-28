@@ -569,19 +569,17 @@ namespace PixelZombieSurvivor.Editor
                 "HandleWaveCompleted",
                 BindingFlags.Instance | BindingFlags.NonPublic);
             Check(completed != null, "PlayerBuffs.HandleWaveCompleted exists");
-            completed?.Invoke(buffs, new object[] { 10 });
-            Check(buffs.AwaitingChoice, "Wave 10 offers a buff choice");
-
-            buffs.Choose(BuffType.Shield);
-            Check(!buffs.AwaitingChoice, "Choosing a buff closes the prompt");
-            Check(buffs.ShieldLevel == 1, "Shield buff level is 1");
-
-            PlayerHealth player = GameManager.Instance.Player;
-            Check(player.MaxShield > 0f && player.Shield > 0f,
-                $"Shield is applied to the player ({player.Shield:0}/{player.MaxShield:0})");
-
-            buffs.Choose(BuffType.Speed);
-            Check(buffs.SpeedLevel == 0, "A second choice is rejected until the next milestone");
+            completed?.Invoke(buffs, new object[] { 2 });
+            Check(!buffs.AwaitingChoice, "No perk before wave 3");
+            completed?.Invoke(buffs, new object[] { 3 });
+            Check(buffs.AwaitingChoice && buffs.Choices.Count==3, "Wave 3 offers three perks");
+            if(buffs.Choices.Count!=3) return;
+            var chosen=buffs.Choices[0];
+            Check(chosen!=buffs.Choices[1] && chosen!=buffs.Choices[2] &&
+                buffs.Choices[1]!=buffs.Choices[2], "Unique perk options");
+            buffs.Choose(chosen);
+            buffs.Choose(chosen);
+            Check(!buffs.AwaitingChoice && PlayerBuffs.Rank(chosen)==1, "Exactly one choice accepted");
         }
 
         private static void CheckPlayerDamage()

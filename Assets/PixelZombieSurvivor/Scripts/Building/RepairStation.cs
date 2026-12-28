@@ -33,7 +33,7 @@ namespace PixelZombieSurvivor.Building
             }
 
             int level = Mathf.Max(1, building.Level);
-            float healAmount = data.GetRepairPerSecond(level) * timer;
+            float healAmount = data.GetRepairPerSecond(level) * timer * (1+.3f*Player.PlayerBuffs.Rank(Player.BuffType.Mechanic));
             timer = 0f;
             float repairRadius = data.GetRepairRadius(level);
             float radiusSqr = repairRadius * repairRadius;

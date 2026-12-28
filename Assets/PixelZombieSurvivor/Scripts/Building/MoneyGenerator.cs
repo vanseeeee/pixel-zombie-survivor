@@ -49,7 +49,7 @@ namespace PixelZombieSurvivor.Building
                 return;
             }
 
-            int totalValue = Mathf.Max(1, data.GetGeneratorCoinAmount(building.Level));
+            int totalValue = Mathf.Max(1, data.GetGeneratorCoinAmount(building.Level)+4*Player.PlayerBuffs.Rank(Player.BuffType.Dividends));
             CoinBurst.Drop(database.CoinPrefab, transform.position, totalValue, data.GeneratorBurstSize, spawnRadius);
         }
     }

@@ -208,17 +208,17 @@ namespace PixelZombieSurvivor.UI
             buffSubtitle = UIFactory.CreateText("Subtitle", panel.transform, "Волна пройдена — выберите усиление.", 15, UiTheme.Muted, TextAnchor.MiddleCenter);
             UIFactory.Anchor(buffSubtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -74f), new Vector2(900f, 24f));
 
-            BuildBuffCard(panel.transform, BuffType.Vampirism, -300f, UiTheme.Health);
-            BuildBuffCard(panel.transform, BuffType.Speed, 0f, UiTheme.Success);
-            BuildBuffCard(panel.transform, BuffType.Shield, 300f, ShieldColor);
-
-            Text hint = UIFactory.CreateText("Hint", panel.transform, "Улучшения складываются. Следующий выбор — после каждой 5-й волны.", 12, UiTheme.Muted, TextAnchor.MiddleCenter);
+            cardsRoot = panel.transform;
+            Text hint = UIFactory.CreateText("Hint", panel.transform, "Улучшения складываются. Следующий выбор — после каждой 3-й волны.", 12, UiTheme.Muted, TextAnchor.MiddleCenter);
             UIFactory.Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(900f, 20f));
 
             buffPanel.SetActive(false);
         }
 
-        private void BuildBuffCard(Transform parent, BuffType type, float offsetX, Color accent)
+        private Transform cardsRoot;
+        private readonly GameObject[] cards = new GameObject[3];
+
+        private GameObject BuildBuffCard(Transform parent, BuffType type, float offsetX, Color accent)
         {
             Image card = UIFactory.CreatePanel("Buff_" + type, parent, UiTheme.PanelSoft);
             UIFactory.Anchor(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(offsetX, -12f), new Vector2(280f, 250f));
@@ -252,6 +252,7 @@ namespace PixelZombieSurvivor.UI
             pickBackground.rectTransform.SetAsFirstSibling();
             UIFactory.Stretch(pickBackground.rectTransform);
             pickBackground.raycastTarget = false;
+            return card.gameObject;
         }
 
         private string GetBuffTitle(BuffType type)
@@ -990,6 +991,12 @@ namespace PixelZombieSurvivor.UI
 
         private void HandleChoiceRequested(int waveNumber)
         {
+            for(int i=0;i<3;i++)
+            {
+                if(cards[i]) Destroy(cards[i]);
+                var choice=buffs.Choices[i];
+                cards[i]=BuildBuffCard(cardsRoot,choice,(i-1)*300,PlayerBuffs.Accent(choice));
+            }
             if (buffPanel != null)
             {
                 // Keep the prompt above the shop in case it is open when the last

@@ -10,15 +10,12 @@ namespace PixelZombieSurvivor.Player
     {
         Vampirism = 0,
         Speed = 1,
-        Shield = 2
+        Shield = 2, Damage, Rate, Reload, Pellet, Aim, Velocity, Range,
+        Armor, Stamina, Dash, Leap, Medic, Power, Servo, Radar, Mechanic, Crew,
+        Dividends, Contract, Bounty, Resupply, Cache, Berserk, Bargain, Double, Stim, Heat
     }
 
-    /// <summary>
-    /// Late-run upgrades. After wave 10 (and every five waves after that) the game
-    /// offers one of three picks: lifesteal per kill, extra movement speed, or a
-    /// shield that refills at the start of every wave. Choices stack.
-    /// </summary>
-    public sealed class PlayerBuffs : MonoBehaviour
+    public sealed partial class PlayerBuffs : MonoBehaviour
     {
         [Header("Numbers")]
         [SerializeField, Min(0f)] private float vampireHealPerKill = 3f;
@@ -26,8 +23,8 @@ namespace PixelZombieSurvivor.Player
         [SerializeField, Min(0f)] private float shieldPerPick = 30f;
 
         [Header("Timing")]
-        [SerializeField, Min(1)] private int firstChoiceWave = 10;
-        [SerializeField, Min(1)] private int choiceEveryWaves = 5;
+        [SerializeField, Min(1)] private int firstChoiceWave = 3;
+        [SerializeField, Min(1)] private int choiceEveryWaves = 3;
 
         private WaveManager waves;
         private PlayerHealth health;
@@ -50,34 +47,6 @@ namespace PixelZombieSurvivor.Player
         public float VampireHealPerKill => vampireHealPerKill * VampirismLevel;
         public float ShieldCapacity => shieldPerPick * ShieldLevel;
 
-        /// <summary>Localized card title for the upgrade screen.</summary>
-        public string GetBuffTitle(BuffType type)
-        {
-            switch (type)
-            {
-                case BuffType.Vampirism:
-                    return "ВАМПИРИЗМ";
-                case BuffType.Speed:
-                    return "СКОРОСТЬ";
-                default:
-                    return "ЩИТ";
-            }
-        }
-
-        /// <summary>Localized card description including the current stack level.</summary>
-        public string GetBuffDescription(BuffType type)
-        {
-            switch (type)
-            {
-                case BuffType.Vampirism:
-                    return $"+{vampireHealPerKill:0.#} HP за каждое убийство\n\nСейчас: {VampirismLevel} ур.";
-                case BuffType.Speed:
-                    return $"+{speedBonusPerPick * 100f:0}% к скорости движения\n\nСейчас: {SpeedLevel} ур.";
-                default:
-                    return $"{shieldPerPick:0} щита, восстанавливается\nв начале каждой волны\n\nСейчас: {ShieldLevel} ур.";
-            }
-        }
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
         {
@@ -90,6 +59,7 @@ namespace PixelZombieSurvivor.Player
 
         private void Start()
         {
+            active = this;
             health = GetComponent<PlayerHealth>();
             controller = GetComponent<PlayerController>();
 
@@ -115,24 +85,9 @@ namespace PixelZombieSurvivor.Player
                 return;
             }
 
-            switch (type)
-            {
-                case BuffType.Vampirism:
-                    VampirismLevel++;
-                    health?.Heal(vampireHealPerKill);
-                    break;
-
-                case BuffType.Speed:
-                    SpeedLevel++;
-                    controller?.AddSpeedBonus(speedBonusPerPick);
-                    break;
-
-                case BuffType.Shield:
-                    ShieldLevel++;
-                    health?.SetShield(ShieldCapacity);
-                    break;
-            }
-
+            if (!choices.Contains(type)) return;
+            Grant(type);
+            choices.Clear();
             AwaitingChoice = false;
             BuffsChanged?.Invoke();
             ChoiceResolved?.Invoke();
@@ -140,6 +95,7 @@ namespace PixelZombieSurvivor.Player
 
         private void HandleWaveStarted(int waveNumber)
         {
+            Restock();
             if (ShieldLevel > 0)
             {
                 health?.SetShield(ShieldCapacity);
@@ -155,6 +111,7 @@ namespace PixelZombieSurvivor.Player
                 return;
             }
 
+            Deal();
             AwaitingChoice = true;
             ChoiceRequested?.Invoke(waveNumber);
         }
@@ -164,6 +121,7 @@ namespace PixelZombieSurvivor.Player
             int killed = Mathf.Max(0, totalKills - lastKills);
             lastKills = totalKills;
 
+            CurrencyManager.Instance.Add(2*killed*Rank(BuffType.Bounty));
             if (killed <= 0 || VampirismLevel <= 0)
             {
                 return;
