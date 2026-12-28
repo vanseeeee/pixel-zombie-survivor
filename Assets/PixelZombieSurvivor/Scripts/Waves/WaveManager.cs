@@ -204,6 +204,12 @@ namespace PixelZombieSurvivor.Waves
                 WaveStarted?.Invoke(CurrentWave);
 
                 yield return WaveRoutine(CurrentWave);
+                if (CurrentWave % 5 == 0)
+                {
+                    yield return new WaitForSecondsRealtime(.38f);
+                    while (GameManager.Instance && GameManager.Instance.IsPaused && GameManager.Instance.IsRunning)
+                        yield return null;
+                }
 
                 IsWaveActive = false;
                 if (GameManager.Instance != null && GameManager.Instance.State == GameState.GameOver)

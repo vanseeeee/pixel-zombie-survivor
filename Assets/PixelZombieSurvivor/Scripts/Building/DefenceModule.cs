@@ -88,7 +88,7 @@ namespace PixelZombieSurvivor.Building
         {
             if(wear>=2 && owner.IsAlive && Time.time>=nextSpark)
             {
-                nextSpark=Time.time+(wear==3?.44f:1.6f);
+                nextSpark=Time.time+(wear==3 ? .44f : 1.6f);
                 CombatEffects.Instance?.Malfunction(home,wear==3);
             }
             if(!owner.IsAlive || !owner.Data || Time.time<next) return;

@@ -14,8 +14,13 @@ $report = Get-Item "$root\Logs\pzs_smoke.txt"
 if ($report.LastWriteTime -lt $start -or !(Select-String -Path $report.FullName -Pattern '^Result: PASS$' -Quiet)) {
     throw 'Missing or failed smoke test report'
 }
+$buildStart = Get-Date
 Invoke-SurvivorUnity 'PlayerBuilder.BuildWindows64' 'build' '-quit'
 $player = Get-Item "$root\Builds\Windows\PixelZombieSurvivor.exe"
-if ($player.Length -eq 0) { throw 'Empty Windows player' }
+if ($player.Length -eq 0 -or $player.LastWriteTime -lt $buildStart) { throw 'No fresh Windows player' }
 Invoke-SurvivorUnity 'ShortcutCreator.CreateShortcutsFromCommandLine' 'shortcuts' '-quit'
+$shortcut = Get-Item "$root\Pixel Zombie Survivor.lnk"
+if ($shortcut.LastWriteTime -lt $buildStart) { throw 'No fresh shortcut' }
+$target = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut.FullName).TargetPath
+if ($target -ne $player.FullName) { throw 'Shortcut points to a different build' }
 Write-Output $player.FullName
