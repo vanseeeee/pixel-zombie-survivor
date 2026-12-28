@@ -471,7 +471,6 @@ for k in range(4):
    oval((23,2,29,8),'#76ffce' if j%2 else '#39b69c',ink)
    line((16,9,21,9),cyan)
   finish()
-atlas.save('Assets/PixelZombieSurvivor/Resources/Mutants.png')
 # 3x5 digit glyphs and unique perk emblems.
 for i,rows in enumerate(['75557','26227','71747','71717','55711','74717','74757','71111','75757','75717']):
  tile(i*5,128,5,7)
@@ -485,5 +484,19 @@ for i in range(30):
  for j in range(5):
   if i//6>=j:line((2+2*j,12,2+2*j,13),gold)
  im.alpha_composite(base.crop((i%6*32,496,i%6*32+32,512)).resize((14,8),Image.Resampling.NEAREST),(1,3))
+ finish()
+# Transparent overlays applied above the current upgrade level.
+for stage in range(3):
+ tile(stage*24,160,24,24)
+ for x,y in [(4,14),(6,15),(14,7)]:
+  line((x,y,x+3,y-3),ink)
+  line((x,y+1,x+2,y-1),rim)
+ if stage>0:
+  line((8,4,12,10,9,13,16,19),ink,2)
+  line((10,12,16,13,19,10),ink)
+ if stage>1:
+  oval((7,8,15,16),'#241926',ink)
+  line((8,14,12,11,14,14),gold)
+  box((10,13,11,14),lamp)
  finish()
 atlas.save('Assets/PixelZombieSurvivor/Resources/Mutants.png')

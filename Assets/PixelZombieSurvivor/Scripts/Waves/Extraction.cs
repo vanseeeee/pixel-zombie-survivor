@@ -93,6 +93,7 @@ namespace PixelZombieSurvivor.Waves
             }
             if(victory && menu) menu.EnterEndless();
             summary=null;
+            CombatEffects.Instance?.Clear();
             yield return Sector.Instance.Load(waves.CurrentWave/5%6);
             clock=0;
             while(!skip && clock<2)

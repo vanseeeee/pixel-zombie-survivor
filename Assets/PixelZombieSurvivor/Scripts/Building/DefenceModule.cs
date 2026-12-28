@@ -14,6 +14,9 @@ namespace PixelZombieSurvivor.Building
         private SpriteRenderer housing, barrel;
         private float next;
         private Vector3 home;
+        private SpriteRenderer damage;
+        private int wear;
+        private float nextSpark;
 
         private static Sprite Slice(int index)
         {
@@ -50,6 +53,8 @@ namespace PixelZombieSurvivor.Building
             if(head) barrel=head.GetComponent<SpriteRenderer>();
             home=transform.position;
             owner.Upgraded+=Render;
+            owner.HealthChanged+=SetWear;
+            SetWear(owner,owner.CurrentHealth,owner.MaxHealth);
             Render(owner);
         }
 
@@ -60,8 +65,32 @@ namespace PixelZombieSurvivor.Building
             if(barrel) barrel.sprite=Slice(54+Mathf.Clamp(building.Level,1,5));
         }
 
+        private void SetWear(DamageableBehaviour building,float hp,float max)
+        {
+            float ratio=hp/Mathf.Max(1,max);
+            wear=ratio<=.25f?3:ratio<=.5f?2:ratio<=.75f?1:0;
+            if(wear==0)
+            {
+                if(damage) damage.enabled=false;
+                return;
+            }
+            if(!damage)
+            {
+                damage=new GameObject("Damage").AddComponent<SpriteRenderer>();
+                damage.transform.SetParent(transform,false);
+                damage.sortingOrder=housing?housing.sortingOrder+1:6;
+            }
+            damage.sprite=NightBase.Symbol(39+wear);
+            damage.enabled=true;
+        }
+
         private void Update()
         {
+            if(wear>=2 && owner.IsAlive && Time.time>=nextSpark)
+            {
+                nextSpark=Time.time+(wear==3?.44f:1.6f);
+                CombatEffects.Instance?.Malfunction(home,wear==3);
+            }
             if(!owner.IsAlive || !owner.Data || Time.time<next) return;
             var data=owner.Data;
             var kind=data.BuildingType;

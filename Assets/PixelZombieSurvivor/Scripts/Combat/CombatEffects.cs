@@ -76,6 +76,22 @@ namespace PixelZombieSurvivor.Combat
             } while(amount>0);
         }
 
+        public void Malfunction(Vector3 p,bool smoke)
+        {
+            Emit(RuntimeSprites.White,p,new Vector3(Unit()*3-1.5f,2),.08f,.04f,Brass,.27f,45);
+            if(smoke) Emit(NightBase.Cut(384,208,128,80),p,new Vector3(-.2f,.77f),
+                .28f,.47f,new Color(.28f,.3f,.33f,.82f),1.9f,0);
+        }
+
+        public void Clear()
+        {
+            for(int i=0;i<pool.Length;i++)
+            {
+                pool[i].remaining=0;
+                if(pool[i].view) pool[i].view.enabled=false;
+            }
+        }
+
         public void Impact(Vector3 p, bool flesh)
         {
             if(flesh && PlayerPrefs.GetInt("PZS.Blood",1)==0) return;

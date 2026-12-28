@@ -406,7 +406,30 @@ namespace PixelZombieSurvivor.Enemies
 
             DropCoins();
             BossDefeated?.Invoke(this);
-            Destroy(gameObject, 0.2f);
+            StartCoroutine(Collapse());
+        }
+
+        private System.Collections.IEnumerator Collapse()
+        {
+            var game=GameManager.Instance;
+            bool slow=game && !game.IsPaused && game.WaveManager.IsWaveActive &&
+                      game.WaveManager.CurrentWave%5==0;
+            if(slow) Time.timeScale=.25f;
+            Vector3 scale=visual ? visual.transform.localScale : Vector3.one;
+            float elapsed=0;
+            while(elapsed<.36f)
+            {
+                elapsed+=Time.unscaledDeltaTime;
+                float f=Mathf.Clamp01(elapsed/.36f);
+                if(visual)
+                {
+                    visual.transform.localScale=Vector3.Scale(scale,new Vector3(1+f*.23f,1-f*.82f,1));
+                    visual.color=new Color(1,.34f,.23f,1-f);
+                }
+                yield return null;
+            }
+            if(slow && game && game.IsRunning && !game.IsPaused) Time.timeScale=1;
+            Destroy(gameObject);
         }
 
         private void DropCoins()
