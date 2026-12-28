@@ -17,7 +17,7 @@ namespace PixelZombieSurvivor.UI
     /// Builds and updates the combat HUD. It only reads public manager properties and
     /// subscribes to their events, keeping gameplay completely UI-agnostic.
     /// </summary>
-    public sealed class HudController : MonoBehaviour
+    public sealed partial class HudController : MonoBehaviour
     {
         private static readonly Color ShieldColor = new Color(0.4f, 0.78f, 1f, 1f);
 
@@ -38,7 +38,6 @@ namespace PixelZombieSurvivor.UI
         private Text buffText;
         private Text waveTitle;
         private Text remainingText;
-        private Text countdownText;
         private Text coinsText;
         private Text weaponNameText;
         private Text ammoText;
@@ -53,7 +52,6 @@ namespace PixelZombieSurvivor.UI
         private CanvasGroup bannerGroup;
         private GameObject gameOverPanel;
         private GameObject buildHintPanel;
-        private Text hintsText;
         private GameObject cheatBadge;
         private Text rebindHintText;
         private readonly Dictionary<GameAction, Text> bindLabels = new Dictionary<GameAction, Text>();
@@ -64,7 +62,6 @@ namespace PixelZombieSurvivor.UI
         private Text buffSubtitle;
         private GameObject pausePanel;
         private Image dashFill;
-        private Text dashLabel;
 
         private GameObject inspectPanel;
         private Text inspectTitle;
@@ -138,10 +135,10 @@ namespace PixelZombieSurvivor.UI
             if (canShow)
             {
                 crosshair.position = Input.mousePosition;
+                crosshair.localScale = Vector3.one * (1f + weapons.Recoil * .6f);
             }
 
             RefreshDash();
-            RefreshIntermission();
             RefreshBossBar();
             RefreshCheatBadge();
         }
@@ -158,7 +155,6 @@ namespace PixelZombieSurvivor.UI
             BuildCoinPanel();
             BuildWeaponPanel();
             BuildDashPanel();
-            BuildHints();
             BuildCrosshair();
             BuildToast();
             BuildBanner();
@@ -172,149 +168,9 @@ namespace PixelZombieSurvivor.UI
             BuildGameOverPanel();
         }
 
-        private void BuildHealthPanel()
-        {
-            Image panel = UIFactory.CreatePanel("HealthPanel", transform, UiTheme.Panel);
-            UIFactory.Anchor(panel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -28f), new Vector2(334f, 124f));
-
-            Text label = UIFactory.CreateText("Label", panel.transform, "ЗДОРОВЬЕ", 13, UiTheme.Muted);
-            UIFactory.Anchor(label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -9f), new Vector2(280f, 20f));
-
-            Image background = UIFactory.CreatePanel("BarBackground", panel.transform, new Color(0.03f, 0.04f, 0.055f, 1f));
-            UIFactory.Anchor(background.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -38f), new Vector2(302f, 30f));
-
-            // Filled images need a sprite; otherwise uGUI falls back to a plain quad
-            // and ignores fillAmount.
-            Image fill = UIFactory.CreateImage("Fill", background.transform, RuntimeSprites.White, UiTheme.Health, false);
-            UIFactory.Stretch(fill.rectTransform, 3f, 3f, 3f, 3f);
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            fill.fillAmount = 1f;
-            healthFill = fill;
-
-            healthText = UIFactory.CreateText("Value", background.transform, "100 / 100", 17, UiTheme.Text, TextAnchor.MiddleCenter);
-            UIFactory.Stretch(healthText.rectTransform, 4f, 2f, 4f, 2f);
-
-            // Thin shield bar: hidden behind an empty fill until the shield buff is picked.
-            Image shieldBackground = UIFactory.CreatePanel("ShieldBackground", panel.transform, new Color(0.03f, 0.04f, 0.055f, 1f));
-            UIFactory.Anchor(shieldBackground.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -72f), new Vector2(302f, 10f));
-
-            Image shield = UIFactory.CreateImage("ShieldFill", shieldBackground.transform, RuntimeSprites.White, ShieldColor, false);
-            UIFactory.Stretch(shield.rectTransform, 2f, 2f, 2f, 2f);
-            shield.type = Image.Type.Filled;
-            shield.fillMethod = Image.FillMethod.Horizontal;
-            shield.fillOrigin = (int)Image.OriginHorizontal.Left;
-            shield.fillAmount = 0f;
-            shieldFill = shield;
-
-            shieldText = UIFactory.CreateText("Shield", panel.transform, "ЩИТ —", 11, ShieldColor);
-            UIFactory.Anchor(shieldText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -85f), new Vector2(150f, 16f));
-
-            buffText = UIFactory.CreateText("Buffs", panel.transform, string.Empty, 11, UiTheme.Success, TextAnchor.MiddleRight);
-            UIFactory.Anchor(buffText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -85f), new Vector2(302f, 16f));
-        }
-
-        private void BuildWavePanel()
-        {
-            Image panel = UIFactory.CreatePanel("WavePanel", transform, UiTheme.Panel);
-            UIFactory.Anchor(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(440f, 96f));
-
-            waveTitle = UIFactory.CreateText("Title", panel.transform, "ПОДГОТОВКА", 24, UiTheme.Accent, TextAnchor.MiddleCenter);
-            UIFactory.Anchor(waveTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -7f), new Vector2(420f, 32f));
-
-            remainingText = UIFactory.CreateText("Remaining", panel.transform, "Осталось зомби: 0", 15, UiTheme.Text, TextAnchor.MiddleCenter);
-            UIFactory.Anchor(remainingText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -42f), new Vector2(420f, 22f));
-
-            countdownText = UIFactory.CreateText("Countdown", panel.transform, "Следующая волна...", 14, UiTheme.Muted, TextAnchor.MiddleCenter);
-            UIFactory.Anchor(countdownText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -65f), new Vector2(420f, 22f));
-        }
-
-        private void BuildCoinPanel()
-        {
-            Image panel = UIFactory.CreatePanel("CoinPanel", transform, UiTheme.Panel);
-            UIFactory.Anchor(panel.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -28f), new Vector2(250f, 62f));
-
-            Text icon = UIFactory.CreateText("Icon", panel.transform, "●", 23, UiTheme.Gold, TextAnchor.MiddleCenter);
-            UIFactory.Anchor(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(38f, 38f));
-
-            Text label = UIFactory.CreateText("Label", panel.transform, "МОНЕТЫ", 11, UiTheme.Muted);
-            UIFactory.Anchor(label.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(52f, 11f), new Vector2(180f, 18f));
-
-            coinsText = UIFactory.CreateText("Value", panel.transform, "0", 23, UiTheme.Gold);
-            UIFactory.Anchor(coinsText.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(52f, -14f), new Vector2(180f, 30f));
-        }
-
-        private void BuildWeaponPanel()
-        {
-            Image panel = UIFactory.CreatePanel("WeaponPanel", transform, UiTheme.Panel);
-            UIFactory.Anchor(panel.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(28f, 28f), new Vector2(520f, 152f));
-
-            weaponNameText = UIFactory.CreateText("WeaponName", panel.transform, "ПИСТОЛЕТ", 16, UiTheme.Accent);
-            UIFactory.Anchor(weaponNameText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -8f), new Vector2(484f, 24f));
-
-            ammoText = UIFactory.CreateText("Ammo", panel.transform, "12 / 72", 31, UiTheme.Text);
-            UIFactory.Anchor(ammoText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -31f), new Vector2(300f, 44f));
-
-            reloadText = UIFactory.CreateText("Reload", panel.transform, "R — ПЕРЕЗАРЯДКА", 13, UiTheme.Muted, TextAnchor.MiddleRight);
-            UIFactory.Anchor(reloadText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -41f), new Vector2(260f, 26f));
-
-            inventoryText = UIFactory.CreateText("Inventory", panel.transform, "1. ПИСТОЛЕТ", 13, UiTheme.Muted);
-            UIFactory.Anchor(inventoryText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -88f), new Vector2(484f, 46f));
-        }
-
-        private void BuildHints()
-        {
-            hintsText = UIFactory.CreateText(
-                "Hints",
-                transform,
-                BuildHintsContent(),
-                13,
-                UiTheme.Muted,
-                TextAnchor.LowerRight);
-            UIFactory.Anchor(hintsText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-28f, 26f), new Vector2(820f, 78f));
-        }
-
-        private static string BuildHintsContent()
-        {
-            string move = $"{Key(GameAction.MoveUp)}/{Key(GameAction.MoveLeft)}/{Key(GameAction.MoveDown)}/{Key(GameAction.MoveRight)}";
-            string gold = UiTheme.ColorToHex(UiTheme.Gold);
-            return $"{move} — движение   •   {Key(GameAction.Shoot)} — огонь   •   {Key(GameAction.Reload)} — перезарядка   •   {Key(GameAction.Dash)} — рывок\n" +
-                   $"{Key(GameAction.Shop)} / TAB — магазин   •   {Key(GameAction.Demolish)} — режим сноса   •   {Key(GameAction.Interact)} — улучшить постройку   •   1–9 / колесо — оружие   •   {Key(GameAction.Pause)} — пауза\n" +
-                   $"<color=#{gold}>ALT+1</color> — режим бога   •   <color=#{gold}>ALT+E</color> — пропуск волны   •   бинды — в паузе";
-        }
-
         private static string Key(GameAction action)
         {
             return InputBindings.GetKeyLabel(action);
-        }
-
-        private void RefreshHints()
-        {
-            if (hintsText != null)
-            {
-                hintsText.text = BuildHintsContent();
-            }
-        }
-
-        private void BuildDashPanel()
-        {
-            Image panel = UIFactory.CreatePanel("DashPanel", transform, UiTheme.Panel);
-            UIFactory.Anchor(panel.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(28f, 192f), new Vector2(300f, 54f));
-
-            dashLabel = UIFactory.CreateText("Label", panel.transform, "SPACE — РЫВОК", 12, UiTheme.Muted);
-            UIFactory.Anchor(dashLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -6f), new Vector2(268f, 16f));
-
-            Image background = UIFactory.CreatePanel("BarBackground", panel.transform, new Color(0.03f, 0.04f, 0.055f, 1f));
-            UIFactory.Anchor(background.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -28f), new Vector2(268f, 10f));
-
-            Image fill = UIFactory.CreateImage("Fill", background.transform, RuntimeSprites.White, UiTheme.Success, false);
-            UIFactory.Stretch(fill.rectTransform, 2f, 2f, 2f, 2f);
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            fill.fillAmount = 1f;
-            dashFill = fill;
         }
 
         private void BuildStartWavePanel()
@@ -595,7 +451,6 @@ namespace PixelZombieSurvivor.UI
         private void HandleBindingsChanged()
         {
             RefreshBindLabels();
-            RefreshHints();
             RefreshWeapon();
             RefreshDash();
             RefreshBuildHint();
@@ -859,7 +714,6 @@ namespace PixelZombieSurvivor.UI
             RefreshWave();
             RefreshWeapon();
             RefreshDash();
-            RefreshIntermission();
             RefreshInspection();
             RefreshBossBar();
         }
@@ -947,19 +801,18 @@ namespace PixelZombieSurvivor.UI
             }
 
             bool gameOver = gameManager != null && gameManager.State == GameState.GameOver;
+            skull.enabled = waveManager.IsWaveActive && !gameOver;
             if (gameOver)
             {
                 waveTitle.text = "КОНЕЦ ИГРЫ";
                 remainingText.text = $"Дошли до волны {Mathf.Max(1, waveManager.CurrentWave)}";
-                countdownText.text = "Нажмите «Перезапустить»";
                 return;
             }
 
             if (waveManager.IsWaveActive)
             {
                 waveTitle.text = $"ВОЛНА {waveManager.CurrentWave}";
-                remainingText.text = $"Осталось зомби: {waveManager.RemainingZombies}";
-                countdownText.text = "БОЙ ИДЁТ";
+                remainingText.text = $"{waveManager.RemainingZombies}";
             }
             else
             {
@@ -974,7 +827,6 @@ namespace PixelZombieSurvivor.UI
                     remainingText.text = $"Следующая волна: {waveManager.NextWaveNumber}";
                 }
 
-                countdownText.text = "Закупитесь и нажмите «Начать волну»";
             }
         }
 
@@ -1007,27 +859,6 @@ namespace PixelZombieSurvivor.UI
             }
         }
 
-        private void RefreshDash()
-        {
-            if (dashFill == null)
-            {
-                return;
-            }
-
-            float ready = playerController != null ? playerController.DashReady01 : 1f;
-            bool isReady = ready >= 0.999f;
-
-            dashFill.fillAmount = ready;
-            dashFill.color = isReady ? UiTheme.Success : UiTheme.AccentDark;
-
-            if (dashLabel != null)
-            {
-                dashLabel.text = isReady
-                    ? $"<color=#61DB75>{Key(GameAction.Dash)}</color> — РЫВОК ГОТОВ"
-                    : "<color=#A85A17>РЫВОК</color> — ПЕРЕЗАРЯДКА";
-            }
-        }
-
         private void RefreshWeapon()
         {
             if (weapons == null)
@@ -1045,6 +876,7 @@ namespace PixelZombieSurvivor.UI
                 return;
             }
 
+            weaponIcon.sprite = NightBase.Gun(weapon.Data);
             weaponNameText.text = weapon.Data.DisplayName.ToUpperInvariant();
             ammoText.text = $"{weapon.Clip} <size=16><color=#{UiTheme.ColorToHex(UiTheme.Muted)}>/ {weapon.Reserve}</color></size>";
             reloadText.text = weapon.IsReloading
@@ -1493,6 +1325,10 @@ namespace PixelZombieSurvivor.UI
                 bossPanel.SetActive(true);
             }
 
+            if (cachedBossHp == bossTarget.CurrentHealth && cachedPhase == bossTarget.Phase &&
+                bossNameText.text == bossTarget.DisplayName) return;
+            cachedBossHp = bossTarget.CurrentHealth;
+            cachedPhase = bossTarget.Phase;
             bossNameText.text = bossTarget.DisplayName;
             bossPhaseText.text = $"ФАЗА {bossTarget.Phase}   •   {Mathf.CeilToInt(bossTarget.CurrentHealth)} / {Mathf.CeilToInt(bossTarget.MaxHealth)}";
             bossFill.fillAmount = bossTarget.HealthFraction;
