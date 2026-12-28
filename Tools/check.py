@@ -37,7 +37,7 @@ class ProjectChecks(unittest.TestCase):
                         self.assertIn(guid,refs,p)
 
     def test_catalogue(self):
-        for key,size in [('weapons',6),('buildings',11),('zombies',4),('consumables',2)]:
+        for key,size in [('weapons',6),('buildings',11),('zombies',8),('consumables',2)]:
             entries = db[key]
             self.assertEqual(len({entry['guid'] for entry in entries}),size)
             self.assertEqual(len(entries),size)

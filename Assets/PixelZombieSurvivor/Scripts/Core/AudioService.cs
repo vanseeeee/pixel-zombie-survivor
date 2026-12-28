@@ -21,6 +21,7 @@ namespace PixelZombieSurvivor.Core
         private AudioClip hurtClip;
         private AudioClip dashClip;
         private AudioClip waveClip;
+        private readonly AudioClip[] calls=new AudioClip[9];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -43,12 +44,16 @@ namespace PixelZombieSurvivor.Core
             source.spatialBlend = 0f;
             source.volume = 1f;
 
+            for(int i=0;i<calls.Length;i++)
+                calls[i]=NoiseBurst("hostile_"+i,.16f+i*.02f,16-i,.4f,68+i*22);
             shotClip = NoiseBurst("sfx_shot", 0.085f, 42f, 0.85f, 130f);
             coinClip = Tone("sfx_coin", 0.10f, 1180f, 1560f, 26f, 0.5f);
             hurtClip = Tone("sfx_hurt", 0.16f, 180f, 90f, 16f, 0.8f);
             dashClip = NoiseBurst("sfx_dash", 0.16f, 18f, 0.45f, 60f);
             waveClip = Tone("sfx_wave", 0.32f, 520f, 780f, 5f, 0.4f);
         }
+
+        public void PlayHostile(int row) => Play(calls[Mathf.Clamp(row,0,8)],1,.42f);
 
         public void PlayShot(float pitch = 1f)
         {

@@ -16,7 +16,7 @@ namespace PixelZombieSurvivor.Enemies
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     [RequireComponent(typeof(Collider2D))]
-    public sealed class Zombie : DamageableBehaviour
+    public sealed partial class Zombie : DamageableBehaviour
     {
         private static readonly List<Zombie> ActiveZombies = new List<Zombie>();
 
@@ -109,7 +109,8 @@ namespace PixelZombieSurvivor.Enemies
             artRow = data == null ? 0 : data.name switch
             {
                 "Zombie_Walker" => 1, "Zombie_Runner" => 2,
-                "Zombie_Brute" => 3, "Zombie_Spitter" => 4, _ => 0
+                "Zombie_Brute" => 3, "Zombie_Spitter" => 4,
+                "Zombie_Bomb" => 5, "Zombie_Shield" => 6, "Zombie_Digger" => 7, "Zombie_Necro" => 8, _ => 0
             };
 
             if (data == null)
@@ -130,6 +131,7 @@ namespace PixelZombieSurvivor.Enemies
             }
 
             transform.localScale = Vector3.one * data.Scale;
+            SpawnSpecialist();
             ChooseTarget();
 
             if (animator != null)
@@ -147,6 +149,12 @@ namespace PixelZombieSurvivor.Enemies
                 return;
             }
 
+            if (Underground()) return;
+            if (artRow==8 && Time.time>=nextRaise)
+            {
+                nextRaise=Time.time+6;
+                waveManager.RaiseFallen();
+            }
             if (Time.time >= nextRetargetTime || target == null || !target.IsAlive)
             {
                 ChooseTarget();
@@ -246,6 +254,8 @@ namespace PixelZombieSurvivor.Enemies
                 return false;
             }
 
+            AudioService.Instance?.PlayHostile(artRow);
+            if(artRow==5) { Explode(); return false; }
             nextAttackTime = Time.time + data.AttackCooldown;
             Vector2 direction = targetTransform != null
                 ? ((Vector2)targetTransform.position - (Vector2)transform.position).normalized

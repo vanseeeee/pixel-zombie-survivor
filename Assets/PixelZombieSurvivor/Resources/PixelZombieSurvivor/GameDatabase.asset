@@ -40,6 +40,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: df73b98e64bd3b64aa098608e9285c46, type: 2}
   - {fileID: 11400000, guid: 43f2fe5dbfb157d4591c35744e194374, type: 2}
   - {fileID: 11400000, guid: 4152613f5e997b547a5236163b421144, type: 2}
+  - {fileID: 11400000, guid: 97374a1844e636ea28fc48edeed33e5d, type: 2}
+  - {fileID: 11400000, guid: ff274f42310f1f5f0aacd7936f8884ec, type: 2}
+  - {fileID: 11400000, guid: 12c2cf1ae401c86a37bc389855b14be2, type: 2}
+  - {fileID: 11400000, guid: 671b8883b3fb1a4c59f6c0a93af3cb98, type: 2}
   startingCoins: 450
   startingWeapon: {fileID: 11400000, guid: 3fced2384e661014c94519c8080d8e90, type: 2}
   zombiePrefab: {fileID: 8382731848671525427, guid: 39b4888f380ec6a4cb3565178c5b8160, type: 3}

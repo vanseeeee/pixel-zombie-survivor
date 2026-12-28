@@ -442,3 +442,33 @@ plate(59,12,88,51,dark)
 for x in [55,91]:box((x,40,x+4,46),gold)
 finish()
 atlas.save('Assets/PixelZombieSurvivor/Resources/Defence.png')
+# Specialist enemies, protecting gear and raised weapons.
+base=Image.open('Assets/PixelZombieSurvivor/Resources/Night.png')
+atlas=Image.new('RGBA',(512,512))
+for k in range(4):
+ for j in range(16):
+  tile(j*32,k*32,32,32)
+  y=336+[4,3,2,1][k]*32
+  im.paste(base.crop((32*j,y,32*j+32,y+32)))
+  a=1 if j in [1,3,7,12] else 0
+  if k==0:
+   for x,y in [(5,10),(19,11),(12,17),(5,18),(22,18)]:
+    oval((x,y+a,x+6,y+a+6),'#b63142',ink)
+    oval((x+1,y+a+1,x+4,y+a+4),gold if j%3 else lamp)
+  if k==1:
+   plate(14,9+a,29,28,steel)
+   plate(16,12+a,27,17+a,dark)
+   line((18,15+a,25,15+a),cyan)
+   for x in [18,23,28]:line((x,21,x-2,24),gold,2)
+  if k==2:
+   oval((14,1+a,27,8+a),'#bc702d',ink)
+   box((21,4+a,29,6+a),lamp,ink)
+   line((4,26,23,13-j%3),'#886345',3)
+   line((16,12-j%3,28,16-j%3),rim,3)
+  if k==3:
+   d.polygon([(3,27),(10,4),(17,0),(24,5),(21,7),(15,5),(12,11),(25,26)],'#573569',ink)
+   line((26,27,26,4),'#aa775b',2)
+   oval((23,2,29,8),'#76ffce' if j%2 else '#39b69c',ink)
+   line((16,9,21,9),cyan)
+  finish()
+atlas.save('Assets/PixelZombieSurvivor/Resources/Mutants.png')

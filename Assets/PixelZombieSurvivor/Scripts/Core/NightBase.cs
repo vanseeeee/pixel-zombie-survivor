@@ -29,7 +29,9 @@ namespace PixelZombieSurvivor.Core
             int key = row * 16 + first;
             if (clips.TryGetValue(key, out var frames) && frames[0]) return frames;
             frames = new Sprite[count];
-            for (int i=0;i<count;i++) frames[i]=Cut((first+i)*32,336+row*32,32,32);
+            for (int i=0;i<count;i++) frames[i]=row<=4 ? Cut((first+i)*32,336+row*32,32,32) :
+                Sprite.Create(Resources.Load<Texture2D>("Mutants"),new Rect((first+i)*32,480-(row-5)*32,32,32),
+                    Vector2.one*.5f,24,0,SpriteMeshType.FullRect);
             clips[key]=frames;
             return frames;
         }

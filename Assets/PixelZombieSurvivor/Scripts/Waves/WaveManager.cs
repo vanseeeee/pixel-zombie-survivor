@@ -272,6 +272,8 @@ namespace PixelZombieSurvivor.Waves
                 maxAlive += 4;
             }
 
+            fallen.Clear();
+            revivals=6;
             pendingZombies = zombieCount;
             aliveZombies.Clear();
             RaiseCountsChanged();
@@ -313,6 +315,15 @@ namespace PixelZombieSurvivor.Waves
         }
 
         private int summonsLeft;
+        private int revivals;
+        private readonly Stack<Vector3> fallen = new Stack<Vector3>();
+
+        internal void RaiseFallen()
+        {
+            if (!IsWaveActive || revivals<=0 || fallen.Count==0 || AliveZombies>=settings.GetMaxAlive(CurrentWave)) return;
+            revivals--;
+            SpawnZombieAt(CurrentWave,fallen.Pop(),database.Zombies[0]);
+        }
 
         private void SpawnBoss(int waveNumber)
         {
@@ -370,9 +381,11 @@ namespace PixelZombieSurvivor.Waves
             SpawnZombieAt(waveNumber, GetSpawnPosition());
         }
 
-        private void SpawnZombieAt(int waveNumber, Vector3 position)
+        private void SpawnZombieAt(int waveNumber, Vector3 position, ZombieDataSO forced=null)
         {
-            ZombieDataSO zombieData = settings.PickZombie(waveNumber);
+            ZombieDataSO zombieData = forced ? forced : settings.PickZombie(waveNumber);
+            if(zombieData && zombieData.name=="Zombie_Digger" && player)
+                position=player.transform.position+(Vector3)(UnityEngine.Random.insideUnitCircle.normalized*3);
             if (zombieData == null)
             {
                 Debug.LogWarning("No compatible zombie found in WaveSettings roster.", this);
@@ -442,6 +455,7 @@ namespace PixelZombieSurvivor.Waves
             if (deadZombie is Zombie zombie)
             {
                 zombie.Died -= HandleZombieDied;
+                fallen.Push(zombie.transform.position);
                 aliveZombies.Remove(zombie);
             }
 

@@ -149,7 +149,7 @@ namespace PixelZombieSurvivor.Editor
 
             GameDatabaseSO database = AssetDatabase.LoadAssetAtPath<GameDatabaseSO>(DemoProjectBuilder.DatabasePath);
             Check(database != null, "GameDatabase asset exists");
-            foreach (string atlas in new[] { "Night", "Defence" })
+            foreach (string atlas in new[] { "Night", "Defence", "Mutants" })
             {
                 var sheet = Resources.Load<Texture2D>(atlas);
                 Check(sheet && sheet.width == 512 && sheet.height == 512 &&
@@ -204,7 +204,7 @@ namespace PixelZombieSurvivor.Editor
                         zombieData.DisplayName + " has 6 attack frames");
                 }
 
-                Check(database.Zombies.Count == 4, "Database has 4 zombie types (found " + database.Zombies.Count + ")");
+                Check(database.Zombies.Count == 8, "Database has 8 zombie types (found " + database.Zombies.Count + ")");
                 bool hasSpitter = false;
                 for (int i = 0; i < database.Zombies.Count; i++)
                 {
