@@ -380,7 +380,9 @@ namespace PixelZombieSurvivor.Waves
             }
 
             if (!SpawnSearch.FindSpace(position, Mathf.Max(.55f, zombieData.Scale * .5f), out position)) return;
-            GameObject instance = Instantiate(database.ZombiePrefab, position, Quaternion.identity, zombieParent);
+            GameObject instance = PoolService.Instance
+                ? PoolService.Instance.Spawn(database.ZombiePrefab,position,Quaternion.identity)
+                : Instantiate(database.ZombiePrefab, position, Quaternion.identity, zombieParent);
             Zombie zombie = instance.GetComponent<Zombie>();
             if (zombie == null)
             {
@@ -467,8 +469,8 @@ namespace PixelZombieSurvivor.Waves
                         var z=aliveZombies[i];
                         if(!z) continue;
                         z.Died-=HandleZombieDied;
-                        z.gameObject.SetActive(false);
-                        Destroy(z.gameObject);
+                        if(PoolService.Instance) PoolService.Instance.Despawn(z.gameObject);
+                        else Destroy(z.gameObject);
                     }
                     aliveZombies.Clear();
                 }

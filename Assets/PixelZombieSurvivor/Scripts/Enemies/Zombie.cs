@@ -97,6 +97,12 @@ namespace PixelZombieSurvivor.Enemies
             float speedMultiplier,
             float coinRewardMultiplier)
         {
+            Revive();
+            nextAttackTime = 0;
+            chilledUntil = 0;
+            moving = attackPlaying = false;
+            bodyCollider.enabled = true;
+            if(visual) visual.transform.localScale=Vector3.one;
             player = playerTarget;
             waveManager = ownerWaveManager;
             data = zombieData;
@@ -395,7 +401,18 @@ namespace PixelZombieSurvivor.Enemies
             if (animator != null) animator.Pause();
 
             DropCoins();
-            Destroy(gameObject, 0.12f);
+            StartCoroutine(Collapse());
+        }
+
+        private System.Collections.IEnumerator Collapse()
+        {
+            for(float elapsed=0;elapsed<.24f;elapsed+=Time.deltaTime)
+            {
+                if(visual) visual.transform.localScale=new Vector3(1+elapsed,1-elapsed*4,1);
+                yield return null;
+            }
+            if(PoolService.Instance) PoolService.Instance.Despawn(gameObject);
+            else Destroy(gameObject);
         }
 
         private void OnDestroy()

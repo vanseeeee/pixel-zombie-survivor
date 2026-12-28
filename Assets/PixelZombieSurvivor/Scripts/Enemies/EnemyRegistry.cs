@@ -19,6 +19,7 @@ namespace PixelZombieSurvivor.Enemies
             if (enemy != null && !enemies.Contains(enemy))
             {
                 enemies.Add(enemy);
+                revision=-1;
             }
         }
 
@@ -27,36 +28,48 @@ namespace PixelZombieSurvivor.Enemies
             if (enemy != null)
             {
                 enemies.Remove(enemy);
+                revision=-1;
+            }
+        }
+
+        private static readonly Dictionary<Vector2Int,List<DamageableBehaviour>> cells =
+            new Dictionary<Vector2Int,List<DamageableBehaviour>>();
+        private static int revision = -1;
+        private static Vector2Int Cell(Vector2 p) => Vector2Int.FloorToInt(p / 4f);
+
+        private static void Reindex()
+        {
+            if(revision==Time.frameCount) return;
+            revision=Time.frameCount;
+            foreach(var bucket in cells.Values) bucket.Clear();
+            foreach(var enemy in enemies)
+            {
+                if(!enemy || !enemy.IsAlive) continue;
+                var key=Cell(enemy.transform.position);
+                if(!cells.TryGetValue(key,out var bucket))
+                    cells[key]=bucket=new List<DamageableBehaviour>(8);
+                bucket.Add(enemy);
             }
         }
 
         public static DamageableBehaviour FindNearest(Vector2 position, float maxRange)
         {
-            DamageableBehaviour nearest = null;
-            float bestSqrDistance = maxRange * maxRange;
-
-            for (int i = enemies.Count - 1; i >= 0; i--)
+            Reindex();
+            DamageableBehaviour nearest=null;
+            float best=maxRange*maxRange;
+            var min=Cell(position-Vector2.one*maxRange);
+            var max=Cell(position+Vector2.one*maxRange);
+            for(int x=min.x;x<=max.x;x++)
+            for(int y=min.y;y<=max.y;y++)
             {
-                DamageableBehaviour enemy = enemies[i];
-                if (enemy == null)
+                if(!cells.TryGetValue(new Vector2Int(x,y),out var bucket)) continue;
+                foreach(var enemy in bucket)
                 {
-                    enemies.RemoveAt(i);
-                    continue;
-                }
-
-                if (!enemy.IsAlive || enemy.Faction != Faction.Enemy)
-                {
-                    continue;
-                }
-
-                float sqrDistance = ((Vector2)enemy.transform.position - position).sqrMagnitude;
-                if (sqrDistance < bestSqrDistance)
-                {
-                    bestSqrDistance = sqrDistance;
-                    nearest = enemy;
+                    if(!enemy || !enemy.IsAlive || enemy.Faction!=Faction.Enemy) continue;
+                    float distance=((Vector2)enemy.transform.position-position).sqrMagnitude;
+                    if(distance<best) { best=distance; nearest=enemy; }
                 }
             }
-
             return nearest;
         }
 

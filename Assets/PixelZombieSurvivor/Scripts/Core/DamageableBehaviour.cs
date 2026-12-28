@@ -146,6 +146,13 @@ namespace PixelZombieSurvivor.Core
             }
         }
 
+        protected void Revive()
+        {
+            isDead = false;
+            flashRoutine = null;
+            RestoreRendererColors();
+        }
+
         protected virtual void Die()
         {
             if (isDead)

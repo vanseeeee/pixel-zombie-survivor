@@ -13,9 +13,6 @@ namespace PixelZombieSurvivor.Core
         private readonly Dictionary<GameObject, Stack<GameObject>> pools =
             new Dictionary<GameObject, Stack<GameObject>>();
 
-        private readonly Dictionary<GameObject, IPoolable[]> poolables =
-            new Dictionary<GameObject, IPoolable[]>();
-
         private Transform poolRoot;
 
         protected override void Awake()
@@ -60,7 +57,7 @@ namespace PixelZombieSurvivor.Core
                 }
 
                 marker.SourcePrefab = prefab;
-                CachePoolables(instance, prefab);
+                marker.Hooks = CachePoolables(instance);
             }
 
             instance.transform.SetParent(null, false);
@@ -82,7 +79,7 @@ namespace PixelZombieSurvivor.Core
                 body.angularVelocity = 0f;
             }
 
-            IPoolable[] hooks = poolables[prefab];
+            IPoolable[] hooks = instance.GetComponent<PooledObject>().Hooks;
             for (int i = 0; i < hooks.Length; i++)
             {
                 hooks[i]?.OnSpawned();
@@ -93,7 +90,7 @@ namespace PixelZombieSurvivor.Core
 
         public void Despawn(GameObject instance)
         {
-            if (instance == null)
+            if (instance == null || !instance.activeSelf)
             {
                 return;
             }
@@ -106,7 +103,8 @@ namespace PixelZombieSurvivor.Core
             }
 
             GameObject prefab = marker.SourcePrefab;
-            if (poolables.TryGetValue(prefab, out IPoolable[] hooks))
+            var hooks = marker.Hooks;
+            if (hooks != null)
             {
                 for (int i = 0; i < hooks.Length; i++)
                 {
@@ -126,7 +124,7 @@ namespace PixelZombieSurvivor.Core
             stack.Push(instance);
         }
 
-        private void CachePoolables(GameObject instance, GameObject prefab)
+        private static IPoolable[] CachePoolables(GameObject instance)
         {
             MonoBehaviour[] behaviours = instance.GetComponentsInChildren<MonoBehaviour>(true);
             List<IPoolable> found = new List<IPoolable>();
@@ -138,7 +136,7 @@ namespace PixelZombieSurvivor.Core
                 }
             }
 
-            poolables[prefab] = found.ToArray();
+            return found.ToArray();
         }
     }
 }
