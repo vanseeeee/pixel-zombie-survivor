@@ -18,7 +18,7 @@ namespace PixelZombieSurvivor.Editor
     {
         public const string DefaultBuildFolder = "Builds/Windows";
         public const string ExecutableName = "PixelZombieSurvivor.exe";
-        public const string GameVersion = "1.2";
+        public const string GameVersion = "2.0.0-dev";
 
         [MenuItem("Tools/Pixel Zombie Survivor/Build Windows Player", priority = 30)]
         public static void BuildWindows64FromMenu()

@@ -1,0 +1,85 @@
+"""Asset and serialization checks outside Unity. Run from repository root."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+import unittest
+from PIL import Image
+import yaml
+
+root = Path('Assets/PixelZombieSurvivor')
+resources = root/'Resources'
+metas = list(Path('Assets').rglob('*.meta'))
+refs = {re.search('^guid: (.+)$', p.read_text(), re.M)[1]:p.with_suffix('') for p in metas}
+
+
+def asset(path):
+    return yaml.safe_load(path.read_text().split('MonoBehaviour:',1)[1])
+
+
+db = asset(resources/'PixelZombieSurvivor/GameDatabase.asset')
+
+
+class ProjectChecks(unittest.TestCase):
+    def test_metadata(self):
+        self.assertEqual(len(metas),len(refs))
+        for p in refs.values():
+            self.assertTrue(p.exists(),p)
+        for p in root.rglob('*'):
+            if p.suffix != '.meta':
+                self.assertTrue(Path(str(p)+'.meta').exists(),p)
+
+    def test_references(self):
+        for p in root.rglob('*'):
+            if p.suffix in ('.asset','.unity','.prefab'):
+                for guid in re.findall(r'guid: ([a-f0-9]{32})',p.read_text()):
+                    if not guid.startswith('0000000000000000'):
+                        self.assertIn(guid,refs,p)
+
+    def test_catalogue(self):
+        for key,size in [('weapons',6),('buildings',11),('zombies',4),('consumables',2)]:
+            entries = db[key]
+            self.assertEqual(len({entry['guid'] for entry in entries}),size)
+            self.assertEqual(len(entries),size)
+        definitions = [asset(refs[e['guid']]) for e in db['buildings']]
+        self.assertEqual(set(range(10)),{d['buildingType'] for d in definitions})
+        for d in definitions:
+            self.assertEqual(5,d['maxLevel'])
+            self.assertGreater(d['price'],0)
+            self.assertGreater(d['maxHealth'],0)
+            prefab=refs[d['prefab']['guid']].read_text()
+            self.assertIn('--- !u!1 &'+str(d['prefab']['fileID']),prefab)
+            self.assertIn('BuildingBase',prefab)
+
+    def test_sprite_regions(self):
+        for name in ['Night','Defence']:
+            p=resources/(name+'.png')
+            self.assertIn('filterMode: 0',Path(str(p)+'.meta').read_text())
+            img=Image.open(p)
+            self.assertEqual((512,512),img.size)
+            def regions(x,y,w,h,cols,count):
+                for i in range(count):
+                    a,b=x+i%cols*w,y+i//cols*h
+                    crop=img.crop((a,b,a+w,b+h))
+                    self.assertIsNotNone(crop.getbbox(),(name,a,b))
+                    yield crop.tobytes()
+            if name=='Night':
+                self.assertEqual(len(set(regions(0,0,48,48,8,24))),24)
+                for k in range(5):
+                    self.assertGreaterEqual(len(set(regions(0,336+k*32,32,32,16,16))),5)
+                self.assertEqual(len(set(regions(0,496,32,16,6,6))),6)
+            else:
+                self.assertEqual(len(set(regions(0,0,24,24,16,55))),55)
+                self.assertEqual(len(set(regions(0,96,32,24,5,5))),5)
+
+    def test_rebuild(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as work:
+            dest=Path(work)/resources
+            dest.mkdir(parents=True)
+            subprocess.run([sys.executable,Path(__file__).resolve().with_name('art.py')],cwd=work,check=True)
+            for p in dest.glob('*.png'):
+                self.assertEqual(Image.open(p).tobytes(),Image.open(resources/p.name).tobytes())
+
+if __name__=='__main__':
+    unittest.main()

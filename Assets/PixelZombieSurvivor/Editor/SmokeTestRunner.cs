@@ -35,7 +35,7 @@ namespace PixelZombieSurvivor.Editor
         private const string PreReportKey = "PZS.SmokeTest.PreReport";
         private const string PreFailuresKey = "PZS.SmokeTest.PreFailures";
         private const string StartTicksKey = "PZS.SmokeTest.StartTicks";
-        private const string ResultPath = @"C:\Users\N\AppData\Local\Temp\opencode\pzs_smoke.txt";
+        private static string ResultPath => Path.GetFullPath("Logs/pzs_smoke.txt");
         private const double DurationSeconds = 28d;
 
         private static readonly List<string> failures = new List<string>();
@@ -149,6 +149,12 @@ namespace PixelZombieSurvivor.Editor
 
             GameDatabaseSO database = AssetDatabase.LoadAssetAtPath<GameDatabaseSO>(DemoProjectBuilder.DatabasePath);
             Check(database != null, "GameDatabase asset exists");
+            foreach (string atlas in new[] { "Night", "Defence" })
+            {
+                var sheet = Resources.Load<Texture2D>(atlas);
+                Check(sheet && sheet.width == 512 && sheet.height == 512 &&
+                      sheet.filterMode == FilterMode.Point, atlas + " imported at native size with point sampling");
+            }
             if (database != null)
             {
                 Check(database.Weapons.Count == 6, "Database has 6 weapons (found " + database.Weapons.Count + ")");
@@ -320,6 +326,7 @@ namespace PixelZombieSurvivor.Editor
             {
                 step = 1;
                 CheckRuntimeUi();
+                Capture("preparation");
             }
             else if (step == 1 && elapsed > 1.4)
             {
@@ -365,6 +372,7 @@ namespace PixelZombieSurvivor.Editor
             {
                 step = 10;
                 CheckWaveProgress();
+                Capture("combat");
             }
             else if (step == 10 && elapsed > 22.0)
             {
@@ -381,6 +389,13 @@ namespace PixelZombieSurvivor.Editor
                 step = 13;
                 Finish();
             }
+        }
+
+        private static void Capture(string name)
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            Directory.CreateDirectory("Logs");
+            ScreenCapture.CaptureScreenshot(Path.GetFullPath("Logs/" + name + ".png"));
         }
 
         private static void CheckRuntimeUi()
@@ -420,6 +435,10 @@ namespace PixelZombieSurvivor.Editor
         private static void CheckShopOpening()
         {
             ShopManager shop = GameManager.Instance.ShopManager;
+            Check(!shop.BuyWeapon(FindWeapon(shop.Database,"SMG")), "Closed shop refuses purchase");
+            Check(UnityEngine.Object.FindAnyObjectByType<NightWeather>() != null, "Weather attached");
+            Check(CombatEffects.Instance != null, "Effects pool installed");
+            Check(GameObject.Find("Landing zone") != null, "Landing zone visible");
             shop.OpenShop();
             Check(shop.IsOpen, "Shop opens with OpenShop()");
 
@@ -971,6 +990,7 @@ namespace PixelZombieSurvivor.Editor
 
             try
             {
+                Directory.CreateDirectory(Path.GetDirectoryName(ResultPath));
                 File.WriteAllText(ResultPath, summary.ToString());
             }
             catch (Exception exception)
