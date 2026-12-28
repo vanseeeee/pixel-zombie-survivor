@@ -17,6 +17,9 @@ namespace PixelZombieSurvivor.Core
         private readonly Color amber = new Color(1,.51f,.11f);
         private readonly Color blue = new Color(.44f,.67f,1);
         private float intensity;
+        public float RainDensity { get; set; }
+        public bool FullLighting { get; set; }
+        public bool FullParticles { get; set; }
         private float elapsed;
         private float nextBolt = 9;
         private float lightning;
@@ -25,6 +28,9 @@ namespace PixelZombieSurvivor.Core
         private void Start()
         {
             scene=GetComponent<NightBase>();
+            RainDensity=PlayerPrefs.GetFloat("PZS.Rain",1);
+            FullLighting=PlayerPrefs.GetInt("PZS.Lighting",1)!=0;
+            FullParticles=PlayerPrefs.GetInt("PZS.Particles",1)!=0;
             enabledEffects=PlayerPrefs.GetInt("PZS.Weather",1)!=0;
             var glow=NightBase.Cut(384,208,128,80);
             for(int i=0;i<4;i++)
@@ -93,7 +99,9 @@ namespace PixelZombieSurvivor.Core
             {
                 Color c=sector==0 ? amber : Sector.Instance.LightColor;
                 c.a=.48f+.1f*Mathf.Sin(13*t+i)+.06f*Mathf.Sin(33*t+i*3);
+                if(!FullLighting) c.a=.32f;
                 lights[i].color=c;
+                reflections[i].enabled=FullLighting;
                 int index=enabledEffects ? ((int)(t*6)+i)%4 : i%4;
                 if(reflections[i].sprite!=shimmer[index]) reflections[i].sprite=shimmer[index];
                 reflections[i].color=new Color(1,1,1,c.a+.38f);
@@ -107,8 +115,16 @@ namespace PixelZombieSurvivor.Core
             }
             lightning=Mathf.MoveTowards(lightning,0,dt*1.35f);
             flash.color=new Color(.69f,.8f,1,lightning);
+            int budget=FullParticles ? rain.Length : rain.Length/3;
+            if(sector==0) budget=Mathf.RoundToInt(budget*RainDensity);
+            else if(sector!=3) budget=sector==2 ? 0 : Mathf.Min(45,budget);
             for (int i=0;i<rain.Length;i++)
             {
+                if(i>=budget)
+                {
+                    if(rain[i].enabled) rain[i].enabled=false;
+                    continue;
+                }
                 float age=Mathf.Repeat(i*.618034f+t*(.83f+.07f*(i%7)),1);
                 bool hit=age>.93f;
                 var drop=rain[i];
@@ -126,7 +142,7 @@ namespace PixelZombieSurvivor.Core
                 Color c=sector==0 ? blue : Sector.Instance.LightColor;
                 c.a=intensity*(.21f+.075f*(i%6));
                 drop.color=c;
-                drop.enabled=sector==0 || sector==3 || (i<45 && sector!=2);
+                if(!drop.enabled) drop.enabled=true;
             }
             for (int i=0;i<rings.Length;i++)
             {
@@ -136,6 +152,8 @@ namespace PixelZombieSurvivor.Core
             }
             for (int i=0;i<mist.Length;i++)
             {
+                mist[i].enabled=FullParticles;
+                if(!FullParticles) continue;
                 bool smoke=i<4;
                 float age=Mathf.Repeat(t*.35f+i*.25f,1);
                 mist[i].transform.position=smoke ? new Vector3(-13-age,-8+age*3) :

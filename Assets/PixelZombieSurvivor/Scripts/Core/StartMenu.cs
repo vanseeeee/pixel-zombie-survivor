@@ -15,7 +15,10 @@ namespace PixelZombieSurvivor.Core
         private float nextSave;
         private bool busy;
         private int fps;
-        private float volume,shake;
+        private float volume,shake,effects,ambience;
+        private NightWeather weather;
+        private Vector2 settingsScroll;
+        private Font titleFace;
         private SpriteRenderer[] walkers;
         public bool Endless {get; private set;}
         public void EnterEndless() => Endless=true;
@@ -23,6 +26,10 @@ namespace PixelZombieSurvivor.Core
         public void Setup(GameManager manager, Canvas hud)
         {
             game=manager;
+            titleFace=Resources.Load<Font>("OutpostGrid");
+            weather=Sector.Instance.GetComponent<NightWeather>();
+            effects=PlayerPrefs.GetFloat("PZS.SFX",1);
+            ambience=PlayerPrefs.GetFloat("PZS.Ambience",.65f);
             saved=Checkpoint.Read();
             canvas=hud;
             canvas.enabled=false;
@@ -59,6 +66,7 @@ namespace PixelZombieSurvivor.Core
             GUILayout.BeginArea(new Rect(0,0,354,476),GUI.skin.box);
             GUILayout.Space(20);
             var title=new GUIStyle(GUI.skin.label){fontSize=24,alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
+            if(titleFace) { title.font=titleFace; title.fontStyle=FontStyle.Normal; }
             title.normal.textColor=new Color(1,.8f,.39f);
             GUILayout.Label("PIXEL ZOMBIE SURVIVOR",title);
             GUILayout.Space(14);
@@ -90,6 +98,7 @@ namespace PixelZombieSurvivor.Core
                 }
                 if(page==3)
                 {
+                    settingsScroll=GUILayout.BeginScrollView(settingsScroll,GUILayout.Height(320));
                     if(Button("Ограничение кадров   "+fps)) fps=fps==60?120:fps==120?144:60;
                     if(Button("Вертикальная синхронизация   "+(QualitySettings.vSyncCount==0?"выкл":"вкл")))
                         QualitySettings.vSyncCount=QualitySettings.vSyncCount==0?1:0;
@@ -99,16 +108,31 @@ namespace PixelZombieSurvivor.Core
                     GUILayout.Label("Громкость");
                     volume=GUILayout.HorizontalSlider(volume,0,1);
                     AudioListener.volume=volume;
+                    GUILayout.Label("Эффекты");
+                    effects=GUILayout.HorizontalSlider(effects,0,1);
+                    GUILayout.Label("Звуки окружения");
+                    ambience=GUILayout.HorizontalSlider(ambience,0,1);
+                    AudioService.Instance?.SetMix(effects,ambience);
+                    GUILayout.Label("Интенсивность дождя");
+                    weather.RainDensity=GUILayout.HorizontalSlider(weather.RainDensity,0,1);
+                    weather.FullLighting=GUILayout.Toggle(weather.FullLighting,"Отражения и мерцание");
+                    weather.FullParticles=GUILayout.Toggle(weather.FullParticles,"Густые осадки и туман");
                     GUILayout.Label("Тряска камеры");
                     shake=GUILayout.HorizontalSlider(shake,0,1);
                     Toggle("PZS.Digits","Цифры урона");
                     Toggle("PZS.Blood","Кровь");
                     GUILayout.Label("F8  Погода      Esc  Назначение клавиш в игре");
+                    GUILayout.EndScrollView();
                 }
                 GUILayout.Space(10);
                 if(Button("Назад"))
                 {
                     PlayerPrefs.SetFloat("PZS.Volume",volume);
+                    PlayerPrefs.SetFloat("PZS.SFX",effects);
+                    PlayerPrefs.SetFloat("PZS.Ambience",ambience);
+                    PlayerPrefs.SetFloat("PZS.Rain",weather.RainDensity);
+                    PlayerPrefs.SetInt("PZS.Lighting",weather.FullLighting?1:0);
+                    PlayerPrefs.SetInt("PZS.Particles",weather.FullParticles?1:0);
                     PlayerPrefs.SetFloat("PZS.Shake",shake);
                     PlayerPrefs.SetInt("PZS.Sync",QualitySettings.vSyncCount);
                     PlayerPrefs.SetInt("PZS.FPS",fps);

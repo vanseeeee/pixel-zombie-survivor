@@ -47,16 +47,6 @@ namespace PixelZombieSurvivor.Player
         public float VampireHealPerKill => vampireHealPerKill * VampirismLevel;
         public float ShieldCapacity => shieldPerPick * ShieldLevel;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Install()
-        {
-            PlayerHealth player = FindAnyObjectByType<PlayerHealth>();
-            if (player != null && player.GetComponent<PlayerBuffs>() == null)
-            {
-                player.gameObject.AddComponent<PlayerBuffs>();
-            }
-        }
-
         private void Start()
         {
             active = this;
@@ -132,6 +122,7 @@ namespace PixelZombieSurvivor.Player
 
         private void OnDestroy()
         {
+            if(active==this) active=null;
             if (waves == null)
             {
                 return;

@@ -16,8 +16,7 @@ namespace PixelZombieSurvivor.Core
 
         private bool fullscreen;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Install()
+        internal static void Install()
         {
             if (FindAnyObjectByType<FullscreenController>() != null)
             {
@@ -47,7 +46,7 @@ namespace PixelZombieSurvivor.Core
         /// <summary>Switches between borderless fullscreen and a 1280x720 window.</summary>
         public void Toggle()
         {
-            fullscreen = !fullscreen;
+            fullscreen = !Screen.fullScreen;
 
             if (fullscreen)
             {

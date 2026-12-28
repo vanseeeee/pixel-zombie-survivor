@@ -50,6 +50,7 @@ namespace PixelZombieSurvivor.Core
         public IEnumerator Load(int index)
         {
             Index=index;
+            AudioService.Instance?.EnterSector(index);
             for(int i=0;i<floor.Count;i++)
             {
                 floor[i].sprite=index==0?original[i]:Region((i*13+i/11)%8*48,128+(index-1)*48,48,48);

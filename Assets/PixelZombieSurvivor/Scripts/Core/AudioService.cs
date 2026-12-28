@@ -15,7 +15,73 @@ namespace PixelZombieSurvivor.Core
 
         [Range(0f, 1f)] [SerializeField] private float masterVolume = 0.55f;
 
-        private AudioSource source;
+        private AudioSource source, environment;
+        private int currentSector=-1;
+        private readonly AudioClip[] beds=new AudioClip[6];
+
+        public void SetMix(float effects,float ambience)
+        {
+            source.volume=Mathf.Clamp01(effects);
+            environment.volume=.44f*Mathf.Clamp01(ambience);
+        }
+
+        public void EnterSector(int index)
+        {
+            if(index==currentSector) return;
+            currentSector=index;
+            if(!beds[index]) beds[index]=MakeAmbience(index);
+            environment.clip=beds[index];
+            environment.Play();
+        }
+
+        private static AudioClip MakeAmbience(int index)
+        {
+            const int rate=16000;
+            const int length=rate*6;
+            var samples=new float[length];
+            var random=new System.Random(100+index);
+            float low=0, rumble=0, crackle=0;
+            for(int i=0;i<length;i++)
+            {
+                float t=i/(float)rate;
+                float white=(float)random.NextDouble()*2-1;
+                low+=.12f*(white-low);
+                rumble+=.011f*(white-rumble);
+                crackle=random.NextDouble()<.0014 ? 1f : crackle*.955f;
+                float arc=Mathf.PI*2*t;
+                float sound;
+                switch(index)
+                {
+                    case 0: sound=white*.095f+low*.18f+crackle*.26f*white; break; // rain
+                    case 1: sound=rumble*1.1f+crackle*white*.68f; break; // fire
+                    case 2: sound=rumble*.43f+.055f*Mathf.Sin(arc*50)+
+                        (t%2<.14f ? .042f*Mathf.Sin(arc*720):0); break; // monitor
+                    case 3: sound=(low*.39f+rumble*.71f)*(.66f+.33f*Mathf.Sin(arc/3)); break;
+                    case 4: sound=.056f*Mathf.Sin(arc*60)+.035f*Mathf.Sin(arc*120)+
+                        crackle*(white-low)*.34f; break;
+                    default:
+                        float beat=t%1.5f;
+                        sound=(.38f*Mathf.Exp(-11*beat)+.2f*Mathf.Exp(-16*Mathf.Abs(beat-.29f)))*
+                            Mathf.Sin(arc*48)+rumble*.46f;
+                        break;
+                }
+                samples[i]=Mathf.Clamp(sound,-1,1)*Mathf.Clamp01(Mathf.Min(i,length-1-i)/160f);
+            }
+            var clip=AudioClip.Create("Ambience "+index,length,1,rate,false);
+            clip.SetData(samples,0);
+            return clip;
+        }
+
+        protected override void OnDestroy()
+        {
+            if(source) source.Stop();
+            if(environment) environment.Stop();
+            foreach(var clip in beds) if(clip) Destroy(clip);
+            foreach(var clip in calls) if(clip) Destroy(clip);
+            foreach(var clip in new[]{shotClip,coinClip,hurtClip,dashClip,waveClip})
+                if(clip) Destroy(clip);
+            base.OnDestroy();
+        }
         private AudioClip shotClip;
         private AudioClip coinClip;
         private AudioClip hurtClip;
@@ -23,8 +89,7 @@ namespace PixelZombieSurvivor.Core
         private AudioClip waveClip;
         private readonly AudioClip[] calls=new AudioClip[9];
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Install()
+        internal static void Install()
         {
             if (Instance != null)
             {
@@ -42,7 +107,12 @@ namespace PixelZombieSurvivor.Core
             source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 0f;
-            source.volume = 1f;
+            environment=gameObject.AddComponent<AudioSource>();
+            environment.loop=true;
+            environment.playOnAwake=false;
+            environment.spatialBlend=0;
+            SetMix(PlayerPrefs.GetFloat("PZS.SFX",1),PlayerPrefs.GetFloat("PZS.Ambience",.65f));
+            EnterSector(0);
 
             for(int i=0;i<calls.Length;i++)
                 calls[i]=NoiseBurst("hostile_"+i,.16f+i*.02f,16-i,.4f,68+i*22);

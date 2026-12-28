@@ -53,6 +53,9 @@ namespace PixelZombieSurvivor.Core
         private void Start()
         {
             ResolveReferences();
+            AudioService.Install();
+            FullscreenController.Install();
+            if(player && !player.GetComponent<PlayerBuffs>()) player.gameObject.AddComponent<PlayerBuffs>();
 
             if (player != null)
             {
