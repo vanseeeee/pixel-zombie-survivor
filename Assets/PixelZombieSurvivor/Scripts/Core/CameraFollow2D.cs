@@ -21,6 +21,7 @@ namespace PixelZombieSurvivor.Core
         private void Awake()
         {
             cachedCamera = GetComponent<Camera>();
+            new GameObject("Night base").AddComponent<NightBase>();
         }
 
         private void Start()
@@ -41,6 +42,8 @@ namespace PixelZombieSurvivor.Core
             Vector3 targetPosition = new Vector3(target.position.x, target.position.y, transform.position.z);
             Vector3 next = Vector3.SmoothDamp(transform.position, targetPosition, ref velocity, smoothTime);
 
+            float pixels = 24 * Mathf.Max(1, Mathf.RoundToInt(cachedCamera.pixelHeight / 528f));
+            cachedCamera.orthographicSize = cachedCamera.pixelHeight / (2f * pixels);
             float halfHeight = cachedCamera.orthographicSize;
             float halfWidth = halfHeight * cachedCamera.aspect;
             float x = ClampAxis(next.x, boundsCenter.x, boundsExtents.x, halfWidth);
@@ -48,7 +51,7 @@ namespace PixelZombieSurvivor.Core
 
             shakeStrength = Mathf.MoveTowards(shakeStrength, 0f, shakeDecay * Time.unscaledDeltaTime);
             Vector2 shake = shakeStrength > 0f ? Random.insideUnitCircle * shakeStrength : Vector2.zero;
-            transform.position = new Vector3(x + shake.x, y + shake.y, next.z);
+            transform.position = new Vector3(Mathf.Round((x + shake.x)*pixels)/pixels, Mathf.Round((y + shake.y)*pixels)/pixels, next.z);
         }
 
         /// <summary>

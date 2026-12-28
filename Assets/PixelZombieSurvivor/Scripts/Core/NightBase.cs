@@ -1,0 +1,92 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PixelZombieSurvivor.Core
+{
+    public sealed class NightBase : MonoBehaviour
+    {
+        private static Texture2D sheet;
+        private static readonly Dictionary<RectInt, Sprite> slices = new Dictionary<RectInt, Sprite>();
+        internal readonly List<Vector3> lamps = new List<Vector3>();
+        internal readonly List<Vector3> puddles = new List<Vector3>();
+
+        internal static Sprite Cut(int x, int y, int w, int h)
+        {
+            if (!sheet) sheet = Resources.Load<Texture2D>("Night");
+            var key = new RectInt(x,y,w,h);
+            if (!slices.TryGetValue(key, out var sprite) || !sprite)
+            {
+                sprite = Sprite.Create(sheet, new Rect(x,512-y-h,w,h), Vector2.one*.5f,24,0,SpriteMeshType.FullRect);
+                slices[key] = sprite;
+            }
+            return sprite;
+        }
+
+        internal SpriteRenderer Put(string label, Sprite sprite, float x, float y, int order)
+        {
+            var obj = new GameObject(label);
+            obj.transform.SetParent(transform,false);
+            obj.transform.position = new Vector3(x,y,0);
+            var view = obj.AddComponent<SpriteRenderer>();
+            view.sprite = sprite;
+            view.sortingOrder = order;
+            return view;
+        }
+
+        private void Awake()
+        {
+            var arena = GameObject.Find("Arena");
+            if (!arena) return;
+            foreach (var old in arena.GetComponentsInChildren<SpriteRenderer>())
+                old.enabled = false;
+
+            var random = new System.Random(223);
+            for (int i = -10; i < 10; i++)
+            for (int j = -6; j < 6; j++)
+            {
+                int n = random.Next(24);
+                var tile = Put("Asphalt",Cut(n%8*48,n/8*48,48,48),2*i+1,2*j+1,-50);
+                tile.flipX = random.Next(2)==0;
+                tile.flipY = random.Next(2)==0;
+            }
+            Put("Landing zone",Cut(0,144,192,160),0,0,-42);
+            for (int side=-1; side<=1; side+=2)
+            {
+                for (int i=0;i<3;i++)
+                    Put("Lane",Cut(384,0,128,144),side*(7+i*6),-1,-45).transform.rotation=Quaternion.Euler(0,0,90);
+                Put("Tracks",Cut(384,0,128,144),.4f,side*6.8f,-45);
+                for (int i=-4;i<=4;i++)
+                {
+                    bool gate = Mathf.Abs(i)==1;
+                    Put("Perimeter",Cut(gate?288:192,144,96,64),i*4,side*10.8f,-25);
+                }
+                for (int i=-3;i<=3;i++)
+                    Put("Fence",Cut(288,144,96,64),side*19,i*4,-26).transform.rotation=Quaternion.Euler(0,0,90);
+                Put("Barrier",Cut(448,144,64,64),side*1.5f,9.3f,-19).flipX=side>0;
+                for (int i=0;i<4;i++)
+                {
+                    float x=side*(11+i*1.85f);
+                    Put("Sandbags",Cut(192,288,48,48),x,i<2?-9.9f:9.6f,-17);
+                    Put("Supply",Cut(192+48*(i==3?5:i%2+1),288,48,48),x,i<2?10:-10,-18);
+                }
+                for (int i=0;i<25;i++)
+                {
+                    float a=random.Next(-178,179)*.1f;
+                    Put("Grass",Cut(384,288,48,48),a,side*random.Next(87,111)*.1f,-15);
+                }
+                for (int i=-1;i<=1;i++)
+                {
+                    float x=side*(i==0?17:5);
+                    float y=i*9+1;
+                    Put("Floodlight",Cut(336,288,48,48),x,y,-12);
+                    lamps.Add(new Vector3(x,y+.3f));
+                    puddles.Add(new Vector3(x-side*.4f,y-2));
+                }
+                puddles.Add(new Vector3(side*9,side*4));
+            }
+            foreach (var p in puddles) Put("Water",Cut(288,208,96,64),p.x,p.y,-40);
+            Put("Checkpoint",Cut(384,144,64,64),-6.7f,9.8f,-18);
+            Put("Wreck",Cut(192,208,96,80),-14,-8,-10);
+        }
+    }
+}
