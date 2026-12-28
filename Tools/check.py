@@ -52,7 +52,7 @@ class ProjectChecks(unittest.TestCase):
             self.assertIn('BuildingBase',prefab)
 
     def test_sprite_regions(self):
-        for name in ['Night','Defence']:
+        for name in ['Night','Defence','Mutants']:
             p=resources/(name+'.png')
             self.assertIn('filterMode: 0',Path(str(p)+'.meta').read_text())
             img=Image.open(p)
@@ -68,9 +68,36 @@ class ProjectChecks(unittest.TestCase):
                 for k in range(5):
                     self.assertGreaterEqual(len(set(regions(0,336+k*32,32,32,16,16))),5)
                 self.assertEqual(len(set(regions(0,496,32,16,6,6))),6)
+            elif name=='Mutants':
+                for k in range(4):
+                    self.assertGreaterEqual(len(set(regions(0,k*32,32,32,16,16))),5)
+                self.assertEqual(len(set(regions(0,128,5,7,10,10))),10)
+                self.assertEqual(len(set(regions(0,144,16,16,30,30))),30)
             else:
                 self.assertEqual(len(set(regions(0,0,24,24,16,55))),55)
                 self.assertEqual(len(set(regions(0,96,32,24,5,5))),5)
+
+    def test_sectors(self):
+        image=Image.open(resources/'Defence.png')
+        def check_distinct(rects):
+            tiles=[image.crop((x,y,x+w,y+h)) for x,y,w,h in rects]
+            self.assertTrue(all(tile.getbbox() for tile in tiles))
+            self.assertEqual(len(tiles),len(set(tile.tobytes() for tile in tiles)))
+        check_distinct((i*80,368,80,80) for i in range(6))
+        check_distinct((i*48,128+j*48,48,48) for i in range(8) for j in range(5))
+        check_distinct((384,128+j*48,64,48) for j in range(5))
+
+    def test_cards(self):
+        code=(root/'Scripts/Player/Perks.cs').read_text()
+        def entries(name):
+            return re.search(name+r'\s*=\s*\{(.*?)\};',code,re.S)[1]
+        for name,n in [('Titles',30),('Effects',30),('Labels',6)]:
+            parts=re.findall(r'"([^"]+)"',entries(name))
+            self.assertEqual(len(parts),n,name)
+            self.assertEqual(len(set(parts)),n,name)
+        rarities=list(map(int,entries('Rarity').split(',')))
+        self.assertEqual(len(rarities),30)
+        self.assertEqual(set(rarities),set(range(6)))
 
     def test_rebuild(self):
         from tempfile import TemporaryDirectory
@@ -78,6 +105,7 @@ class ProjectChecks(unittest.TestCase):
             dest=Path(work)/resources
             dest.mkdir(parents=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('art.py')],cwd=work,check=True)
+            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants'})
             for p in dest.glob('*.png'):
                 self.assertEqual(Image.open(p).tobytes(),Image.open(resources/p.name).tobytes())
 
