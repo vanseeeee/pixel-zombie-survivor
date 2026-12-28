@@ -327,6 +327,21 @@ namespace PixelZombieSurvivor.Editor
                 step = 1;
                 CheckRuntimeUi();
                 CheckEnemyReuse();
+                Check(Checkpoint.CheckRecovery(GameManager.Instance),
+                    "Isolated save, atomic replacement, backup fallback, recovery and incomplete write");
+                foreach(var type in GameManager.Instance.ShopManager.Database.Weapons)
+                {
+                    var weapon=new WeaponRuntime(type);
+                    int total=weapon.Clip+weapon.Reserve;
+                    int clip=weapon.Clip;
+                    for(int i=0;i<clip;i++) weapon.ConsumeRound();
+                    Check(!weapon.CanFire && !weapon.ConsumeRound(),type.name+" blocks empty fire");
+                    weapon.AddReserve(type.MaxReserveAmmo);
+                    int reserve=weapon.Reserve;
+                    int loaded=weapon.CompleteReload();
+                    Check(reserve==type.MaxReserveAmmo && loaded==Mathf.Min(clip,reserve) &&
+                        weapon.Clip+weapon.Reserve==reserve && total>=clip,type.name+" reload respects reserve cap");
+                }
                 Capture("preparation");
             }
             else if (step == 1 && elapsed > 1.4)

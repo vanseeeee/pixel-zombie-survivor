@@ -24,15 +24,49 @@ namespace PixelZombieSurvivor.Core
         public List<Structure> buildings=new List<Structure>();
         private static string PathName => Path.Combine(Application.persistentDataPath,"run-v2.json");
 
+#if UNITY_EDITOR
+        // All destructive recovery checks use a disposable directory outside the user's slot.
+        public static bool CheckRecovery(GameManager game)
+        {
+            string dir=Path.Combine(Application.temporaryCachePath,"pzs-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string path=Path.Combine(dir,"probe.json");
+                string initial=WriteTo(path,game,false,null);
+                var first=ReadFrom(path);
+                if(first==null || first.endless || first.money!=CurrencyManager.Instance.Balance ||
+                    first.guns.Count!=game.Player.GetComponent<PlayerWeaponController>().OwnedWeapons.Count)
+                    return false;
+                string second=WriteTo(path,game,true,initial);
+                if(second==initial || ReadFrom(path)?.endless!=true) return false;
+                File.WriteAllText(path,"{}");
+                if(ReadFrom(path)?.endless!=false) return false;
+                WriteTo(path,game,true,null);
+                File.WriteAllText(path,"{");
+                if(ReadFrom(path)?.endless!=false) return false;
+                File.Delete(path+".bak");
+                File.WriteAllText(path+".tmp",initial);
+                return ReadFrom(path)==null;
+            }
+            finally
+            {
+                Directory.Delete(dir,true);
+            }
+        }
+#endif
+
         private static T Lookup<T>(IReadOnlyList<T> catalogue,string id) where T:ScriptableObject
         {
             foreach(var entry in catalogue) if(entry && entry.name==id) return entry;
             return null;
         }
 
-        public static Checkpoint Read()
+        public static Checkpoint Read() => ReadFrom(PathName);
+
+        private static Checkpoint ReadFrom(string primary)
         {
-            foreach(var path in new[]{PathName,PathName+".bak"})
+            foreach(var path in new[]{primary,primary+".bak"})
             {
                 if(!File.Exists(path)) continue;
                 try
@@ -85,6 +119,9 @@ namespace PixelZombieSurvivor.Core
         }
 
         public static string Write(GameManager game,bool endless,string previous)
+            => WriteTo(PathName,game,endless,previous);
+
+        private static string WriteTo(string path,GameManager game,bool endless,string previous)
         {
             var p=game.Player;
             var inventory=p.GetComponent<PlayerWeaponController>();
@@ -104,7 +141,6 @@ namespace PixelZombieSurvivor.Core
                     save.buildings.Add(new Structure{id=b.Data.name,cell=b.Cell,level=b.Level,invested=b.InvestedCoins,hp=b.CurrentHealth});
             string json=JsonUtility.ToJson(save);
             if(json==previous) return previous;
-            string path=PathName;
             using(var file=new FileStream(path+".tmp",FileMode.Create,FileAccess.Write,FileShare.None))
             {
                 byte[] bytes=System.Text.Encoding.UTF8.GetBytes(json);

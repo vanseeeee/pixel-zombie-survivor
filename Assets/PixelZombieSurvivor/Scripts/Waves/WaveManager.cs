@@ -51,7 +51,7 @@ namespace PixelZombieSurvivor.Waves
         public int CurrentWave { get; private set; }
         public int AliveZombies => aliveZombies.Count;
         public int PendingZombies => pendingZombies;
-        public int RemainingZombies => aliveZombies.Count + pendingZombies + (BossActive ? 1 : 0);
+        public int RemainingZombies => aliveZombies.Count + pendingZombies + (BossActive || waitingForBoss ? 1 : 0);
         public int TotalKills => totalKills;
         public float SecondsUntilNextWave { get; private set; }
         public bool IsWaveActive { get; private set; }
