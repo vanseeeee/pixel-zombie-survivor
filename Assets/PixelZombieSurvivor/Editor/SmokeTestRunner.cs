@@ -308,7 +308,7 @@ namespace PixelZombieSurvivor.Editor
             }
 
             double elapsed = EditorApplication.timeSinceStartup - playStartTime;
-            if (elapsed > DurationSeconds + 45d)
+            if (elapsed > DurationSeconds + 150d)
             {
                 FailAndExit("Play-mode checks timed out.");
                 return;
@@ -387,8 +387,73 @@ namespace PixelZombieSurvivor.Editor
             else if (step == 12 && elapsed > DurationSeconds)
             {
                 step = 13;
-                Finish();
+                pendingWave = 0;
+                cards = 0;
+                bosses.Clear();
             }
+            else if (step == 13)
+            {
+                CheckCampaign();
+            }
+        }
+
+        private static int pendingWave, cards;
+        private static readonly HashSet<string> bosses = new HashSet<string>();
+
+        // Use the real intermission and boss death handlers. This checks progression,
+        // not encounter balance. Leave the first flight unskipped to exercise both paths.
+        private static void CheckCampaign()
+        {
+            var game = GameManager.Instance;
+            var waves = game.WaveManager;
+            var player = game.Player;
+            if (!player.IsAlive)
+            {
+                FailAndExit("Player died during campaign progression");
+                return;
+            }
+            if (game.InTransit)
+            {
+                if (waves.CurrentWave != 5)
+                    waves.GetComponent<Extraction>()?.AdvanceSmokeTest();
+                return;
+            }
+            int wave = waves.CurrentWave;
+            if (waves.AwaitingStart)
+            {
+                if (pendingWave == wave) return;
+                pendingWave = wave;
+                Check(Sector.Instance.Index == wave / 5 % 6, $"Sector after wave {wave}");
+                var perks = player.GetComponent<PlayerBuffs>();
+                Check(perks.AwaitingChoice == (wave % 3 == 0), $"Choice cadence after wave {wave}");
+                if (perks.AwaitingChoice)
+                {
+                    cards++;
+                    perks.Choose(perks.Choices[0]);
+                }
+                if (wave == 30)
+                {
+                    Check(cards == 10, "Ten campaign card offers");
+                    Check(bosses.Count == 6, "Six distinct boss encounters");
+                    Check(waves.NextWaveNumber == 31, "Endless continuation ready");
+                    step = 14;
+                    Finish();
+                    return;
+                }
+                waves.StartNextWave();
+                return;
+            }
+            if (!waves.IsWaveActive || wave <= pendingWave) return;
+            if (wave % 5 != 0)
+            {
+                if (waves.RemainingZombies > 0) waves.SkipWave();
+                return;
+            }
+            var boss = BossController.ActiveBoss;
+            if (!boss || !waves.BossActive) return;
+            Check(bosses.Add(boss.DisplayName), $"Unique boss at wave {wave}");
+            boss.TakeDamage(new DamageInfo(10000000f,boss.transform.position,Vector2.right,Faction.Player,null));
+            Check(!waves.BossActive, $"Boss defeated at wave {wave}");
         }
 
         private static void Capture(string name)

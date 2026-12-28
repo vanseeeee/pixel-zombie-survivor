@@ -16,6 +16,15 @@ namespace PixelZombieSurvivor.Waves
         private SpriteRenderer helicopter, shadow, rotor;
         private Vector3 origin;
 
+#if UNITY_EDITOR
+        public void AdvanceSmokeTest()
+        {
+            if (!Application.isBatchMode || !helicopter) return;
+            skip=true;
+            proceed=true;
+        }
+#endif
+
         private void Start()
         {
             startTime=Time.time;
