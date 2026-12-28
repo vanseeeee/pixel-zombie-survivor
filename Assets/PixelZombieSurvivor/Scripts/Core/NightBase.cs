@@ -22,6 +22,28 @@ namespace PixelZombieSurvivor.Core
             return sprite;
         }
 
+        private static readonly Dictionary<int,Sprite[]> clips = new Dictionary<int,Sprite[]>();
+
+        internal static Sprite[] Clip(int row, int first, int count)
+        {
+            int key = row * 16 + first;
+            if (clips.TryGetValue(key, out var frames) && frames[0]) return frames;
+            frames = new Sprite[count];
+            for (int i=0;i<count;i++) frames[i]=Cut((first+i)*32,336+row*32,32,32);
+            clips[key]=frames;
+            return frames;
+        }
+
+        internal static Sprite Gun(Data.WeaponDataSO data)
+        {
+            int column = data.name switch
+            {
+                "Weapon_Pistol" => 0, "Weapon_SMG" => 1, "Weapon_AK47" => 2,
+                "Weapon_M4A1" => 3, "Weapon_LMG" => 4, "Weapon_Shotgun" => 5, _ => -1
+            };
+            return column < 0 ? data.WeaponSprite : Cut(column*32,496,32,16);
+        }
+
         internal SpriteRenderer Put(string label, Sprite sprite, float x, float y, int order)
         {
             var obj = new GameObject(label);

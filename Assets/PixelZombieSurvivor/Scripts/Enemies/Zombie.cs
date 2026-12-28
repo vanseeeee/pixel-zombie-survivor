@@ -43,6 +43,7 @@ namespace PixelZombieSurvivor.Enemies
         private float nextAttackTime;
         private float nextRetargetTime;
         private Vector3 visualBasePosition;
+        private int artRow;
         private float bobSeed;
         private bool moving;
         private bool attackPlaying;
@@ -99,6 +100,11 @@ namespace PixelZombieSurvivor.Enemies
             player = playerTarget;
             waveManager = ownerWaveManager;
             data = zombieData;
+            artRow = data == null ? 0 : data.name switch
+            {
+                "Zombie_Walker" => 1, "Zombie_Runner" => 2,
+                "Zombie_Brute" => 3, "Zombie_Spitter" => 4, _ => 0
+            };
 
             if (data == null)
             {
@@ -301,7 +307,7 @@ namespace PixelZombieSurvivor.Enemies
                 return;
             }
 
-            Sprite[] walkFrames = data.WalkFrames;
+            Sprite[] walkFrames = artRow == 0 ? data.WalkFrames : NightBase.Clip(artRow,2,8);
             if (walkFrames == null || walkFrames.Length == 0)
             {
                 return;
@@ -319,7 +325,7 @@ namespace PixelZombieSurvivor.Enemies
                 return;
             }
 
-            Sprite[] attackFrames = data.AttackFrames;
+            Sprite[] attackFrames = artRow == 0 ? data.AttackFrames : NightBase.Clip(artRow,10,6);
             if (attackFrames == null || attackFrames.Length == 0)
             {
                 return;

@@ -38,6 +38,8 @@ namespace PixelZombieSurvivor.Player
                 return;
             }
 
+            idleFrames = NightBase.Clip(0,0,2);
+            walkFrames = NightBase.Clip(0,2,8);
             walking = false;
             animator.Configure(idleFrames, idleFps, true);
         }

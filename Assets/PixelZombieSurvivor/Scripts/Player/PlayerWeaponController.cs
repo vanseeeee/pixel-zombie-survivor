@@ -32,6 +32,8 @@ namespace PixelZombieSurvivor.Player
         private CameraFollow2D cameraFollow;
         private int currentIndex = -1;
         private float nextShotTime;
+        public float Recoil { get; private set; }
+        private float drawTilt;
         private Coroutine reloadRoutine;
         private bool shopOpen;
         private bool placingBuilding;
@@ -247,7 +249,15 @@ namespace PixelZombieSurvivor.Player
             }
 
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            Recoil = Mathf.MoveTowards(Recoil, 0, Time.deltaTime*9);
+            drawTilt = Mathf.MoveTowards(drawTilt, 0, Time.deltaTime*220);
+            float tilt = (IsReloading ? -38 : Recoil * 7 - drawTilt) * (direction.x < 0 ? -1 : 1);
             weaponPivot.rotation = Quaternion.Euler(0f, 0f, angle);
+            if (weaponVisual)
+            {
+                weaponVisual.transform.localPosition = new Vector3(.32f-Recoil*.12f,-.1f,0);
+                weaponVisual.transform.localRotation = Quaternion.Euler(0,0,tilt);
+            }
 
             Vector3 scale = weaponPivot.localScale;
             scale.y = Mathf.Abs(scale.y) * (Mathf.Abs(angle) > 90f ? -1f : 1f);
@@ -291,6 +301,7 @@ namespace PixelZombieSurvivor.Player
                 return;
             }
 
+            Recoil = Mathf.Clamp(.35f + weapon.Data.ShotInterval*1.6f,.4f,1);
             nextShotTime = Time.time + weapon.Data.ShotInterval;
             AmmoChanged?.Invoke();
 
@@ -391,8 +402,12 @@ namespace PixelZombieSurvivor.Player
                 return;
             }
 
-            weaponVisual.sprite = weapon != null ? weapon.Data.WeaponSprite : null;
+            weaponVisual.sprite = weapon != null ? NightBase.Gun(weapon.Data) : null;
             weaponVisual.enabled = weaponVisual.sprite != null;
+            drawTilt = 32;
+            if (muzzle && weapon != null)
+                muzzle.localPosition = new Vector3(weapon.Data.name == "Weapon_Pistol" ? .51f :
+                    weapon.Data.name == "Weapon_SMG" ? .72f : .98f,0,0);
         }
 
         private void HandleShopToggled(bool isOpen)
