@@ -7,6 +7,23 @@ namespace PixelZombieSurvivor.UI
     public sealed partial class HudController
     {
         private RectTransform status;
+        private Font combatFont;
+        private Sprite panelSkin;
+        private readonly Image[] perkIcons=new Image[30];
+        private readonly Text[] perkLevels=new Text[30];
+
+        private void Style(Text label, int size)
+        {
+            if(!combatFont) combatFont=Resources.Load<Font>("OutpostGrid");
+            if(!combatFont) return;
+            label.font=combatFont;
+            label.fontSize=size;
+            label.resizeTextForBestFit=true;
+            label.resizeTextMinSize=12;
+            label.resizeTextMaxSize=size;
+            label.horizontalOverflow=HorizontalWrapMode.Wrap;
+            label.verticalOverflow=VerticalWrapMode.Truncate;
+        }
         private Image weaponIcon, rotatingCoin, skull;
         private Camera hudCamera;
         private float cachedBossHp=-1;
@@ -21,9 +38,15 @@ namespace PixelZombieSurvivor.UI
         {
             Image panel=UIFactory.CreatePanel(label,transform,new Color(.052f,.066f,.11f,.96f));
             UIFactory.Anchor(panel.rectTransform,anchor,anchor,new Vector2(x,y),new Vector2(w,h));
-            var outline=panel.gameObject.AddComponent<Outline>();
-            outline.effectColor=new Color(.39f,.44f,.56f,1);
-            outline.effectDistance=new Vector2(2,-2);
+            if(!panelSkin)
+                panelSkin=Sprite.Create(Resources.Load<Texture2D>("Mutants"),new Rect(0,152,40,40),
+                    Vector2.one*.5f,100,0,SpriteMeshType.FullRect,new Vector4(12,12,12,12));
+            panel.sprite=panelSkin;
+            panel.type=Image.Type.Sliced;
+            panel.color=Color.white;
+            var shadow=panel.gameObject.AddComponent<Shadow>();
+            shadow.effectColor=new Color(0,0,0,.62f);
+            shadow.effectDistance=new Vector2(0,-4);
             return panel;
         }
 
@@ -57,8 +80,8 @@ namespace PixelZombieSurvivor.UI
             Place(healthText,51,9,278,31);
             shieldText=UIFactory.CreateText("Shield",panel.transform,"",13,UiTheme.Text,TextAnchor.MiddleCenter);
             Place(shieldText,51,47,210,20);
-            buffText=UIFactory.CreateText("Buffs",panel.transform,"",14,UiTheme.Success);
-            Place(buffText,0,88,370,24);
+            Style(healthText,24);
+            Style(shieldText,14);
         }
 
         private void BuildWavePanel()
@@ -66,9 +89,11 @@ namespace PixelZombieSurvivor.UI
             var panel=Frame("WavePanel",new Vector2(.5f,1),0,-14,316,78);
             waveTitle=UIFactory.CreateText("Title",panel.transform,"",24,UiTheme.Gold,TextAnchor.MiddleCenter);
             Place(waveTitle,0,5,316,34);
-            skull=Icon(panel,3,111,42,26);
+            skull=Icon(panel,3,96,42,26);
             remainingText=UIFactory.CreateText("Remaining",panel.transform,"",18,UiTheme.Text,TextAnchor.MiddleCenter);
-            Place(remainingText,0,39,316,32);
+            Place(remainingText,10,39,296,32);
+            Style(waveTitle,26);
+            Style(remainingText,20);
         }
 
         private void BuildCoinPanel()
@@ -79,6 +104,7 @@ namespace PixelZombieSurvivor.UI
             rotatingCoin.rectTransform.anchoredPosition=new Vector2(29,-27);
             coinsText=UIFactory.CreateText("Balance",panel.transform,"",24,UiTheme.Text,TextAnchor.MiddleRight);
             Place(coinsText,48,6,126,42);
+            Style(coinsText,26);
         }
 
         private void BuildWeaponPanel()
@@ -89,7 +115,8 @@ namespace PixelZombieSurvivor.UI
             weaponNameText=UIFactory.CreateText("Name",panel.transform,"",14,UiTheme.Gold);
             Place(weaponNameText,158,7,182,21);
             ammoText=UIFactory.CreateText("Ammo",panel.transform,"",28,UiTheme.Text);
-            Place(ammoText,158,27,178,36);
+            Place(ammoText,158,27,170,36);
+            Style(ammoText,28);
             reloadText=UIFactory.CreateText("Reload",panel.transform,"",12,UiTheme.Muted);
             Place(reloadText,158,63,182,19);
             inventoryText=UIFactory.CreateText("Slots",panel.transform,"",12,UiTheme.Muted,TextAnchor.MiddleRight);

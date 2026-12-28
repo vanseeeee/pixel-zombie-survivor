@@ -69,6 +69,9 @@ class ProjectChecks(unittest.TestCase):
                     self.assertGreaterEqual(len(set(regions(0,336+k*32,32,32,16,16))),5)
                 self.assertEqual(len(set(regions(0,496,32,16,6,6))),6)
             elif name=='Mutants':
+                self.assertEqual(len(set(regions(0,192,96,72,4,4))),4)
+                self.assertEqual(len(set(regions(0,264,64,64,4,4))),4)
+                self.assertTrue(next(regions(0,320,40,40,1,1)))
                 for k in range(4):
                     self.assertGreaterEqual(len(set(regions(0,k*32,32,32,16,16))),5)
                 self.assertEqual(len(set(regions(0,128,5,7,10,10))),10)
@@ -86,6 +89,20 @@ class ProjectChecks(unittest.TestCase):
         check_distinct((i*80,368,80,80) for i in range(6))
         check_distinct((i*48,128+j*48,48,48) for i in range(8) for j in range(5))
         check_distinct((384,128+j*48,64,48) for j in range(5))
+
+    def test_font(self):
+        from fontTools.ttLib import TTFont
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as work:
+            output=Path(work)/'OutpostGrid.ttf'
+            subprocess.run([sys.executable,Path(__file__).resolve().with_name('typeface.py'),output],check=True)
+            self.assertEqual(output.read_bytes(),(resources/output.name).read_bytes())
+            with TTFont(output) as font:
+                cmap=font.getBestCmap()
+                for code in [*range(1040,1104),1025,1105,*map(ord,'0123456789 /—:')]:
+                    self.assertIn(code,cmap)
+                    if code!=32:
+                        self.assertGreater(font['glyf'][cmap[code]].numberOfContours,0)
 
     def test_cards(self):
         code=(root/'Scripts/Player/Perks.cs').read_text()

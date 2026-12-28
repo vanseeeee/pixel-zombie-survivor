@@ -560,4 +560,14 @@ for y in range(72):
   t=max(0,1-min(x,127-x,(71-y)*1.45,y*1.45)/20)
   d.point((x,y),(3,7,22,int(132*t*t)))
 finish()
+# 9-slice riveted steel HUD trim, border 12 px.
+tile(0,320,40,40)
+for inset,col in enumerate([ink,'#080b17','#202635','#9da3ad','#4a5164','#333749','#14172a','#080e1a','#232638']):
+ d.rounded_rectangle((inset,inset,39-inset,39-inset),radius=max(0,9-inset),fill=col)
+box((9,9,30,30),'#151a2a')
+for x in [6,33]:
+ for y in [6,33]:
+  box((x-1,y-1,x+1,y+1),ink)
+  d.point((x,y-1),rim)
+finish()
 atlas.save('Assets/PixelZombieSurvivor/Resources/Mutants.png')

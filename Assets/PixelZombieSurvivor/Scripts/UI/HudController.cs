@@ -35,7 +35,6 @@ namespace PixelZombieSurvivor.UI
         private Image healthFill;
         private Image shieldFill;
         private Text shieldText;
-        private Text buffText;
         private Text waveTitle;
         private Text remainingText;
         private Text coinsText;
@@ -752,40 +751,38 @@ namespace PixelZombieSurvivor.UI
                 shieldText.text = hasShield
                     ? $"ЩИТ {Mathf.CeilToInt(player.Shield)} / {Mathf.CeilToInt(player.MaxShield)}"
                     : "ЩИТ —";
-                shieldText.color = hasShield ? ShieldColor : UiTheme.Muted;
+                shieldText.color = hasShield ? Color.white : UiTheme.Muted;
             }
         }
 
         private void RefreshBuffStats()
         {
-            if (buffText == null)
+            int shown=0;
+            for(int i=0;i<perkIcons.Length;i++)
             {
-                return;
+                var type=(BuffType)i;
+                int count=buffs ? PlayerBuffs.Rank(type) : 0;
+                if(count<=0)
+                {
+                    if(perkIcons[i]) perkIcons[i].gameObject.SetActive(false);
+                    continue;
+                }
+                if(!perkIcons[i])
+                {
+                    var icon=UIFactory.CreateImage("Perk "+type,transform,NightBase.Symbol(10+i),Color.white);
+                    icon.raycastTarget=false;
+                    var edge=icon.gameObject.AddComponent<Outline>();
+                    edge.effectColor=PlayerBuffs.Accent(type);
+                    edge.effectDistance=new Vector2(1,-1);
+                    perkIcons[i]=icon;
+                    perkLevels[i]=UIFactory.CreateText("Rank",icon.transform,"",14,Color.white,TextAnchor.LowerRight);
+                    Place(perkLevels[i],4,13,28,20);
+                }
+                perkIcons[i].gameObject.SetActive(true);
+                Place(perkIcons[i],26+36*(shown%10),116+36*(shown/10),30,30);
+                perkLevels[i].text=count>1 ? count.ToString() : string.Empty;
+                shown++;
             }
-
-            if (buffs == null)
-            {
-                buffText.text = string.Empty;
-                return;
-            }
-
-            StringBuilder builder = new StringBuilder();
-            if (buffs.VampirismLevel > 0)
-            {
-                builder.Append($"ВАМП {buffs.VampirismLevel}   ");
-            }
-
-            if (buffs.SpeedLevel > 0)
-            {
-                builder.Append($"СКОР {buffs.SpeedLevel}   ");
-            }
-
-            if (buffs.ShieldLevel > 0)
-            {
-                builder.Append($"ЩИТ {buffs.ShieldLevel}");
-            }
-
-            buffText.text = builder.ToString().TrimEnd();
         }
 
         private void RefreshCoins()
