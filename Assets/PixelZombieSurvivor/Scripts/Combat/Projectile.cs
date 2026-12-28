@@ -274,11 +274,6 @@ namespace PixelZombieSurvivor.Combat
         /// </summary>
         private bool ShouldPierceWall(IDamageable damageable)
         {
-            if (wallPierce <= 0 || wallsPierced >= wallPierce)
-            {
-                return false;
-            }
-
             if (!(damageable is BuildingBase building) || !building.IsWall)
             {
                 return false;
@@ -289,6 +284,7 @@ namespace PixelZombieSurvivor.Combat
                 return true;
             }
 
+            if (wallsPierced >= wallPierce) return false;
             piercedWalls.Add(building);
             wallsPierced++;
             return true;

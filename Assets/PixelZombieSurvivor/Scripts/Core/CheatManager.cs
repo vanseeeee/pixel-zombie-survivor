@@ -53,6 +53,7 @@ namespace PixelZombieSurvivor.Core
 
         private void Update()
         {
+            if (!Debug.isDebugBuild) return;
             bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
             if (alt && Input.GetKeyDown(KeyCode.Alpha1))
             {
@@ -71,6 +72,7 @@ namespace PixelZombieSurvivor.Core
 
         public static void ToggleGodMode()
         {
+            if (!Debug.isDebugBuild) return;
             GodMode = !GodMode;
 
             if (GodMode)
@@ -97,6 +99,7 @@ namespace PixelZombieSurvivor.Core
 
         public static bool SkipWaveNow()
         {
+            if (!Debug.isDebugBuild) return false;
             WaveManager waves = GameManager.Instance != null ? GameManager.Instance.WaveManager : null;
             if (waves == null)
             {

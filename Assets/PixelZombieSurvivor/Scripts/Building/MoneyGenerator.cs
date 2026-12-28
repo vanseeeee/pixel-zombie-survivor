@@ -13,7 +13,7 @@ namespace PixelZombieSurvivor.Building
 
         private BuildingBase building;
         private GameDatabaseSO database;
-        private float nextGenerationTime;
+        private float elapsed;
 
         private void Awake()
         {
@@ -29,18 +29,16 @@ namespace PixelZombieSurvivor.Building
                 return;
             }
 
-            if (nextGenerationTime <= 0f)
-            {
-                nextGenerationTime = Time.time + data.GeneratorInterval;
+            if (GameManager.Instance == null || GameManager.Instance.State != GameState.WaveActive)
                 return;
-            }
 
-            if (Time.time < nextGenerationTime)
+            elapsed += Time.deltaTime;
+            if (elapsed < data.GeneratorInterval)
             {
                 return;
             }
 
-            nextGenerationTime = Time.time + data.GeneratorInterval;
+            elapsed -= data.GeneratorInterval;
             GenerateCoins(data);
         }
 

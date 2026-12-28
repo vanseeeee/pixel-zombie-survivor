@@ -298,9 +298,39 @@ namespace PixelZombieSurvivor.Waves
             }
         }
 
+        private int summonsLeft;
+
+        private static bool FindSpace(Vector3 requested, float radius, out Vector3 position)
+        {
+            var grid = GridManager.Instance;
+            position = ClampToArena(requested);
+            if (grid == null) return true;
+            for (int i = 0; i < 160; i++)
+            {
+                float angle = i * 2.399963f;
+                Vector3 delta = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * Mathf.Sqrt(i);
+                position = grid.ClampToArena(requested + delta, radius);
+                bool clear = true;
+                foreach (var entry in grid.Occupied)
+                {
+                    if (entry.Value == null) continue;
+                    Vector3 d = position - grid.CellToWorld(entry.Key);
+                    float limit = grid.CellSize * .5f + radius;
+                    if (Mathf.Abs(d.x) < limit && Mathf.Abs(d.y) < limit)
+                    {
+                        clear = false;
+                        break;
+                    }
+                }
+                if (clear) return true;
+            }
+            return false;
+        }
+
         private void SpawnBoss(int waveNumber)
         {
-            Vector3 position = ClampToArena(GetSpawnPosition());
+            summonsLeft = 24;
+            if (!FindSpace(GetSpawnPosition(), 1.5f, out var position)) return;
 
             // The boss has hand-authored HP; scaling it by the endless wave
             // multiplier would turn the fight into a bullet sponge.
@@ -335,7 +365,10 @@ namespace PixelZombieSurvivor.Waves
             }
 
             int waveNumber = Mathf.Max(1, CurrentWave);
-            for (int i = 0; i < Mathf.Max(1, count); i++)
+            if (!IsWaveActive || !BossActive) return;
+            count = Mathf.Min(count, Mathf.Min(summonsLeft, settings.GetMaxAlive(waveNumber) + 4 - AliveZombies));
+            summonsLeft -= Mathf.Max(0, count);
+            for (int i = 0; i < count; i++)
             {
                 Vector2 offset = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(1.2f, 2.6f);
                 SpawnZombieAt(waveNumber, ClampToArena(origin + (Vector3)offset));
@@ -358,7 +391,7 @@ namespace PixelZombieSurvivor.Waves
                 return;
             }
 
-            position = ClampToArena(position);
+            if (!FindSpace(position, Mathf.Max(.55f, zombieData.Scale * .5f), out position)) return;
             GameObject instance = Instantiate(database.ZombiePrefab, position, Quaternion.identity, zombieParent);
             Zombie zombie = instance.GetComponent<Zombie>();
             if (zombie == null)

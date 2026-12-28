@@ -79,9 +79,12 @@ namespace PixelZombieSurvivor.Economy
             }
         }
 
+        private bool CanTrade => GameManager.Instance != null && GameManager.Instance.IsRunning &&
+                                 !GameManager.Instance.IsPaused && database != null;
+
         public void OpenShop()
         {
-            if (IsOpen || (GameManager.Instance != null && GameManager.Instance.State == GameState.GameOver))
+            if (IsOpen || !CanTrade)
             {
                 return;
             }
@@ -115,6 +118,7 @@ namespace PixelZombieSurvivor.Economy
 
         public bool BuyWeapon(WeaponDataSO weapon)
         {
+            if (!CanTrade || !IsOpen) return false;
             if (weapon == null || weapons == null)
             {
                 return Fail("Оружие недоступно.");
@@ -137,6 +141,7 @@ namespace PixelZombieSurvivor.Economy
 
         public bool BuyBuilding(BuildingDataSO building)
         {
+            if (!CanTrade || !IsOpen) return false;
             if (building == null || placement == null)
             {
                 return Fail("Постройка недоступна.");
@@ -159,6 +164,7 @@ namespace PixelZombieSurvivor.Economy
 
         public bool BuyConsumable(ConsumableDataSO consumable)
         {
+            if (!CanTrade || !IsOpen) return false;
             if (consumable == null || currency == null || player == null || weapons == null)
             {
                 return Fail("Расходник недоступен.");

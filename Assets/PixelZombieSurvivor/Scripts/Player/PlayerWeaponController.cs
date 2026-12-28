@@ -130,6 +130,8 @@ namespace PixelZombieSurvivor.Player
                 BeginReload();
             }
 
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            if (InputBindings.IsCapturing || (events != null && events.IsPointerOverGameObject())) return;
             bool wantsToFire = weapon.Data.Automatic ? input.ShootHeld : input.ShootPressed;
             if (!wantsToFire || weapon.IsReloading || Time.time < nextShotTime)
             {

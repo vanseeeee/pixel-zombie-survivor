@@ -55,7 +55,14 @@ namespace PixelZombieSurvivor.Core
             foreach (KeyValuePair<GameAction, KeyCode> pair in Defaults)
             {
                 int stored = PlayerPrefs.GetInt(Prefix + pair.Key, (int)pair.Value);
-                Bound[pair.Key] = (KeyCode)stored;
+                var key = (KeyCode)stored;
+                if (!Enum.IsDefined(typeof(KeyCode), key) || !IsBindable(key) || Bound.ContainsValue(key))
+                {
+                    Bound.Clear();
+                    foreach (var fallback in Defaults) Bound.Add(fallback.Key, fallback.Value);
+                    break;
+                }
+                Bound[pair.Key] = key;
             }
         }
 
