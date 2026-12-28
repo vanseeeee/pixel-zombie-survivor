@@ -24,6 +24,8 @@ MonoBehaviour:
   speedGrowthPerWave: 0.025
   maxSpeedMultiplier: 1.25
   coinGrowthPerWave: 0.1
+  firstBossHealthScale: 0.75
+  healthPerBoss: 0.12
   roster:
   - zombie: {fileID: 11400000, guid: 831c3f3816cddc540b29d0714693a9af, type: 2}
     minimumWave: 1

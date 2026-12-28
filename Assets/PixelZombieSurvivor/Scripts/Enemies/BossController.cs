@@ -16,7 +16,7 @@ namespace PixelZombieSurvivor.Enemies
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     [RequireComponent(typeof(Collider2D))]
-    public sealed class BossController : DamageableBehaviour
+    public sealed partial class BossController : DamageableBehaviour
     {
         [Header("Identity")]
         [SerializeField] private string displayName = "МЯСНИК";
@@ -97,6 +97,19 @@ namespace PixelZombieSurvivor.Enemies
 
             if (visual != null)
             {
+                // The original prefab renders directly on the physics root. Only bob the art.
+                if(visual.transform==transform)
+                {
+                    var child=new GameObject("Boss art");
+                    child.transform.SetParent(transform,false);
+                    var view=child.AddComponent<SpriteRenderer>();
+                    view.sprite=visual.sprite;
+                    view.sortingLayerID=visual.sortingLayerID;
+                    view.sortingOrder=visual.sortingOrder;
+                    visual.enabled=false;
+                    visual=view;
+                    ConfigureHitFlash(Color.white,.07f,visual);
+                }
                 visualBasePosition = visual.transform.localPosition;
             }
 
@@ -125,7 +138,20 @@ namespace PixelZombieSurvivor.Enemies
         {
             sector=index;
             displayName=new[] {"МЯСНИК","ТОКСИЧНЫЙ ГИГАНТ","КОРОЛЕВА УЛЬЯ","ЛЕДЯНОЙ ТАРАН","ВОЕННЫЙ МУТАНТ","СЕРДЦЕ ЗАРАЖЕНИЯ"}[index];
-            if (visual) visual.sprite=Sector.Region(80*index,368,80,80);
+            if(index==0)
+            {
+                PrepareButcher();
+                var shade=transform.Find("Shadow");
+                if(shade)
+                {
+                    shade.localPosition=Vector3.down*1.52f;
+                    shade.localScale=new Vector3(.94f,.48f,1);
+                    var view=shade.GetComponent<SpriteRenderer>();
+                    view.sprite=NightBase.Detail(368,264,96,48);
+                    view.color=Color.white;
+                }
+            }
+            else if (visual) visual.sprite=Sector.Region(80*index,368,80,80);
             if (index==0 || index==3) preferredDistance=1.3f;
             if (index==1) { projectileColor=Color.green; volleyCount=7; }
             if (index==2) { summonCooldown=5; summonCount=5; }
@@ -167,6 +193,12 @@ namespace PixelZombieSurvivor.Enemies
             }
 
             UpdatePhase();
+            if(sector==0)
+            {
+                ButcherUpdate();
+                UpdateVisuals();
+                return;
+            }
 
             if (Time.time >= nextRetargetTime || target == null || !target.IsAlive)
             {
@@ -204,7 +236,7 @@ namespace PixelZombieSurvivor.Enemies
             }
             else if (distance > meleeRange && Time.time >= nextVolleyTime)
             {
-                if (sector==0 || sector==3 || (sector==5 && phase>1))
+                if (sector==3 || (sector==5 && phase>1))
                 {
                     chargeDirection=toTarget.normalized;
                     chargeUntil=Time.time+1.15f;
@@ -223,7 +255,9 @@ namespace PixelZombieSurvivor.Enemies
 
         private void FixedUpdate()
         {
-            if (IsAlive && Time.time<chargeUntil)
+            if(!IsAlive) return;
+            if(sector==0) { ButcherPhysics(); return; }
+            if (Time.time<chargeUntil)
             {
                 if (chargeUntil-Time.time<.6f)
                 {
@@ -303,6 +337,7 @@ namespace PixelZombieSurvivor.Enemies
             if (visual != null)
             {
                 visual.color = phase == 3 ? PhaseThreeTint : phase == 2 ? PhaseTwoTint : Color.white;
+                ConfigureHitFlash(Color.white,.07f,visual);
             }
         }
 
@@ -407,7 +442,8 @@ namespace PixelZombieSurvivor.Enemies
 
         protected override void OnDeath()
         {
-            CombatEffects.Instance?.Shot(transform.position,Vector3.up,2.4f);
+            if(warning) warning.enabled=false;
+            CombatEffects.Instance?.Blast(transform.position);
             EnemyRegistry.Unregister(this);
             if (ActiveBoss == this)
             {
@@ -436,7 +472,8 @@ namespace PixelZombieSurvivor.Enemies
                 float f=Mathf.Clamp01(elapsed/.36f);
                 if(visual)
                 {
-                    visual.transform.localScale=Vector3.Scale(scale,new Vector3(1+f*.23f,1-f*.82f,1));
+                    visual.transform.localScale=scale*(1-.12f*f);
+                    visual.transform.localRotation=Quaternion.Euler(0,0,f*65);
                     visual.color=new Color(1,.34f,.23f,1-f);
                 }
                 yield return null;

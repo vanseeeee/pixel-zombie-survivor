@@ -357,7 +357,7 @@ namespace PixelZombieSurvivor.Waves
             boss.Initialize(
                 player,
                 this,
-                .16f + .034f*waveNumber,
+                settings.GetBossHealthMultiplier(waveNumber),
                 settings.GetDamageMultiplier(waveNumber),
                 settings.GetSpeedMultiplier(waveNumber),
                 settings.GetCoinMultiplier(waveNumber));

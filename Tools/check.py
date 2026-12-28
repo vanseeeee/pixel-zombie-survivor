@@ -149,6 +149,14 @@ class ProjectChecks(unittest.TestCase):
         self.assertEqual(len(rarities),30)
         self.assertEqual(set(rarities),set(range(6)))
 
+    def test_boss_balance(self):
+        waves=asset(root/'Data/WaveSettings.asset')
+        prefab=(root/'Prefabs/Boss.prefab').read_text()
+        hp=float(re.search(r'^  maxHealth: (.+)$',prefab,re.M)[1])
+        values=[hp*(waves['firstBossHealthScale']+k*waves['healthPerBoss']) for k in range(7)]
+        self.assertAlmostEqual(values[0],3150)
+        self.assertTrue(all(a<b for a,b in zip(values,values[1:])))
+
     def test_butcher(self):
         path=resources/'Butcher.png'
         self.assertIn('filterMode: 0',Path(str(path)+'.meta').read_text())

@@ -50,6 +50,13 @@ namespace PixelZombieSurvivor.Data
         [SerializeField, Min(1f)] private float maxSpeedMultiplier = 1.35f;
         [SerializeField, Min(0f)] private float coinGrowthPerWave = 0.09f;
 
+        [Header("Boss durability")]
+        [SerializeField, Min(.1f)] private float firstBossHealthScale = .75f;
+        [SerializeField, Min(0f)] private float healthPerBoss = .12f;
+
+        public float GetBossHealthMultiplier(int waveNumber)
+            => firstBossHealthScale + Mathf.Max(0,waveNumber/5-1)*healthPerBoss;
+
         [Header("Enemy Roster")]
         [SerializeField] private List<ZombieSpawnEntry> roster = new List<ZombieSpawnEntry>();
 

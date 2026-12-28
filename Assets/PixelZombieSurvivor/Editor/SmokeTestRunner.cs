@@ -404,6 +404,7 @@ namespace PixelZombieSurvivor.Editor
             {
                 step = 13;
                 pendingWave = 0;
+                butcherStage = 0;
                 cards = 0;
                 bosses.Clear();
             }
@@ -414,6 +415,8 @@ namespace PixelZombieSurvivor.Editor
         }
 
         private static int pendingWave, cards;
+        private static int butcherStage, butcherFrame;
+        private static Vector2 butcherSpawn;
         private static readonly HashSet<string> bosses = new HashSet<string>();
 
         // Use the real intermission and boss death handlers. This checks progression,
@@ -467,6 +470,37 @@ namespace PixelZombieSurvivor.Editor
             }
             var boss = BossController.ActiveBoss;
             if (!boss || !waves.BossActive) return;
+            if(wave==5 && butcherStage<3)
+            {
+                if(butcherStage==0)
+                {
+                    Check(Mathf.Approximately(boss.MaxHealth,3150), "First boss health from wave settings");
+                    var art=boss.transform.Find("Boss art");
+                    Check(art && art.GetComponent<SpriteRenderer>().sprite.texture.name=="Butcher",
+                        "Butcher uses an independent animated renderer");
+                    butcherSpawn=boss.transform.position;
+                    butcherFrame=Time.frameCount;
+                    butcherStage=1;
+                    return;
+                }
+                if(Time.frameCount<=butcherFrame+1) return;
+                Check(boss.Phase==butcherStage,"Butcher phase "+butcherStage);
+                if(butcherStage==1)
+                {
+                    Check(Vector2.Distance(butcherSpawn,boss.transform.position)<4f,
+                        "First animation frames do not teleport the boss");
+                    Capture("butcher");
+                }
+                boss.TakeDamage(new DamageInfo(boss.MaxHealth*.36f,boss.transform.position,Vector2.right,Faction.Player,null));
+                butcherFrame=Time.frameCount;
+                butcherStage++;
+                return;
+            }
+            if(wave==5)
+            {
+                if(Time.frameCount<=butcherFrame+1) return;
+                Check(boss.Phase==3,"Butcher phase 3");
+            }
             Check(bosses.Add(boss.DisplayName), $"Unique boss at wave {wave}");
             boss.TakeDamage(new DamageInfo(10000000f,boss.transform.position,Vector2.right,Faction.Player,null));
             Check(!waves.BossActive, $"Boss defeated at wave {wave}");
