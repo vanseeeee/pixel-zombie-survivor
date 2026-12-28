@@ -45,7 +45,8 @@ namespace PixelZombieSurvivor.Enemies
         {
             if(emergeAt<=0) return false;
             if(Time.time<emergeAt) return true;
-            if(SpawnSearch.FindSpace(transform.position,.56f,out var p)) body.position=p;
+            if(!SpawnSearch.FindSpace(transform.position,.56f,out var p)) return true;
+            body.position=p;
             warning.enabled=false;
             visual.enabled=true;
             bodyCollider.enabled=true;

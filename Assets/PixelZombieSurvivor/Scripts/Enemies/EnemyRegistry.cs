@@ -73,6 +73,34 @@ namespace PixelZombieSurvivor.Enemies
             return nearest;
         }
 
+        internal static Vector2 Separation(Zombie self,Vector2 position,float radius)
+        {
+            Reindex();
+            Vector2 force=Vector2.zero;
+            var min=Cell(position-Vector2.one*radius);
+            var max=Cell(position+Vector2.one*radius);
+            for(int x=min.x;x<=max.x;x++)
+            for(int y=min.y;y<=max.y;y++)
+            {
+                if(!cells.TryGetValue(new Vector2Int(x,y),out var bucket)) continue;
+                foreach(var other in bucket)
+                {
+                    if(!other || other==self || !other.IsAlive) continue;
+                    Vector2 delta=position-(Vector2)other.transform.position;
+                    float squared=delta.sqrMagnitude;
+                    if(squared>=radius*radius) continue;
+                    if(squared<.00001f)
+                    {
+                        force+=self.GetInstanceID()<other.GetInstanceID()?Vector2.left:Vector2.right;
+                        continue;
+                    }
+                    float d=Mathf.Sqrt(squared);
+                    force+=delta*((radius-d)/(radius*d));
+                }
+            }
+            return Vector2.ClampMagnitude(force,.72f);
+        }
+
         public static int CountHostiles()
         {
             int count = 0;

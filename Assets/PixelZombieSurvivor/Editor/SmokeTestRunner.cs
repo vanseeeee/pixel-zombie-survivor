@@ -326,6 +326,7 @@ namespace PixelZombieSurvivor.Editor
             {
                 step = 1;
                 CheckRuntimeUi();
+                CheckEnemyReuse();
                 Capture("preparation");
             }
             else if (step == 1 && elapsed > 1.4)
@@ -495,6 +496,31 @@ namespace PixelZombieSurvivor.Editor
             Check(playerAnimator != null && playerAnimator.Frames != null && playerAnimator.Frames.Length == 2,
                 "Player idle animation has 2 frames");
             Check(playerAnimator != null && playerAnimator.IsPlaying, "Player idle animation is playing");
+        }
+
+        private static void CheckEnemyReuse()
+        {
+            var game = GameManager.Instance;
+            var db = game.ShopManager.Database;
+            var pool = PoolService.Instance;
+            if (!pool || !db || !db.ZombiePrefab) return;
+            var first = pool.Spawn(db.ZombiePrefab,Vector3.zero,Quaternion.identity);
+            first.GetComponent<Rigidbody2D>().simulated=false;
+            first.GetComponent<Collider2D>().enabled=false;
+            pool.Despawn(first);
+            foreach (var data in db.Zombies)
+            {
+                var spawn = new Vector3(7,4,0);
+                var instance = pool.Spawn(db.ZombiePrefab,spawn,Quaternion.identity);
+                var z = instance.GetComponent<Zombie>();
+                z.Initialize(game.Player,game.WaveManager,data,1,1,1,1);
+                var body = instance.GetComponent<Rigidbody2D>();
+                Check(instance==first && z.IsAlive && body.simulated && body.position==(Vector2)spawn &&
+                    instance.GetComponent<Collider2D>().enabled==(data.name!="Zombie_Digger"),
+                    "Pooled enemy resets physics and contact state for "+data.name);
+                pool.Despawn(instance);
+                Check(!instance.activeSelf && EnemyRegistry.CountHostiles()==0,"No inactive enemies in registry");
+            }
         }
 
         private static void CheckShopOpening()
@@ -795,10 +821,17 @@ namespace PixelZombieSurvivor.Editor
                 return;
             }
 
+            Vector2 start = grid.CellToWorld(wallCell+Vector2Int.down);
+            Vector2 goal = grid.CellToWorld(wallCell+Vector2Int.up);
+            Check(grid.TryPlayerApproach(start, goal, out Vector2 detour) &&
+                  grid.WorldToCell(detour)==wallCell+Vector2Int.down+Vector2Int.left,
+                  "Route skirts the wall without crossing the adjacent turret");
             int sellValue = wallBuilding.SellValue;
             int coinsBeforeSell = currency.Balance;
             placement.SelectBuilding(wallBuilding);
             placement.DemolishSelected();
+            Check(grid.TryPlayerApproach(start, goal, out Vector2 direct) &&
+                  grid.WorldToCell(direct)==wallCell, "Selling a wall opens the direct route");
             Check(!grid.IsOccupied(wallCell), "Demolish frees the grid cell");
             Check(currency.Balance == coinsBeforeSell + sellValue,
                 $"Demolish refunds 60% of the invested coins (+{sellValue})");

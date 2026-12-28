@@ -32,6 +32,10 @@ namespace PixelZombieSurvivor.Building
         [SerializeField] private int gridSortingOrder = 1;
 
         private readonly Dictionary<Vector2Int, BuildingBase> occupied = new Dictionary<Vector2Int, BuildingBase>();
+        private readonly ApproachField approach = new ApproachField();
+        public bool TryPlayerApproach(Vector2 origin,Vector2 player,out Vector2 waypoint)
+            => approach.TryStep(this,origin,player,out waypoint);
+
         private SpriteRenderer gridVisual;
         private SpriteRenderer territoryVisual;
         private WaveManager waves;
@@ -118,6 +122,7 @@ namespace PixelZombieSurvivor.Building
             if (building == null || !building.IsAlive)
             {
                 occupied.Remove(cell);
+                approach.Invalidate();
                 return false;
             }
 
@@ -135,6 +140,7 @@ namespace PixelZombieSurvivor.Building
             if (building == null || !building.IsAlive)
             {
                 occupied.Remove(cell);
+                approach.Invalidate();
                 return null;
             }
 
@@ -149,6 +155,7 @@ namespace PixelZombieSurvivor.Building
             }
 
             occupied[cell] = building;
+            approach.Invalidate();
             building.AssignCell(cell);
             return true;
         }
@@ -167,6 +174,7 @@ namespace PixelZombieSurvivor.Building
             }
 
             occupied.Remove(cell);
+            approach.Invalidate();
         }
 
         public void ReleaseBuilding(BuildingBase building)

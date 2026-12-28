@@ -169,7 +169,9 @@ namespace PixelZombieSurvivor.Enemies
             }
 
             float distance = Vector2.Distance(transform.position, targetTransform.position);
-            if (distance <= data.AttackRange)
+            float range = target is BuildingBase
+                ? Mathf.Max(data.AttackRange,.55f+.4f*data.Scale) : data.AttackRange;
+            if (distance <= range)
             {
                 moving = false;
                 if (TryAttack())
@@ -198,8 +200,14 @@ namespace PixelZombieSurvivor.Enemies
 
             Vector2 current = body.position;
             Vector2 destination = targetTransform.position;
-            Vector2 next = Vector2.MoveTowards(current, destination, moveSpeed * Time.fixedDeltaTime * (Time.time < chilledUntil ? .45f : 1f));
             GridManager grid = GridManager.Instance;
+            if (grid && player && targetTransform == player.transform &&
+                grid.TryPlayerApproach(current,destination,out Vector2 waypoint))
+                destination=waypoint;
+            float stride = moveSpeed * Time.fixedDeltaTime * (Time.time < chilledUntil ? .45f : 1f);
+            Vector2 push = EnemyRegistry.Separation(this,current,.86f*data.Scale);
+            Vector2 step = Vector2.ClampMagnitude(destination-current,stride);
+            Vector2 next = current+Vector2.ClampMagnitude(step+push*step.magnitude,stride);
             if (grid != null)
             {
                 next = grid.ClampToArena(next);
@@ -236,7 +244,9 @@ namespace PixelZombieSurvivor.Enemies
             if (nearestBuilding != null && nearestBuilding.IsAlive)
             {
                 float buildingDistance = ((Vector2)nearestBuilding.transform.position - (Vector2)transform.position).sqrMagnitude;
-                if (buildingDistance < bestDistance)
+                bool detour = nearestBuilding.IsWall && artRow!=3 && artRow!=5 && bestTransform &&
+                    GridManager.Instance && GridManager.Instance.TryPlayerApproach(transform.position,bestTransform.position,out _);
+                if (!detour && buildingDistance < bestDistance)
                 {
                     bestTarget = nearestBuilding;
                     bestTransform = nearestBuilding.transform;
