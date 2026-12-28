@@ -34,6 +34,7 @@ namespace PixelZombieSurvivor.Enemies
                 warning.color=new Color(1,.4f,.12f);
                 warning.sortingOrder=3;
             }
+            headGear.enabled=false;
             warning.enabled=true;
             warning.transform.localScale=Vector3.one*2;
             visual.enabled=false;
@@ -47,6 +48,10 @@ namespace PixelZombieSurvivor.Enemies
             if(Time.time<emergeAt) return true;
             if(!SpawnSearch.FindSpace(transform.position,.56f,out var p)) return true;
             body.position=p;
+            arrived=Time.time;
+            headGear.enabled=variant!=0;
+            eyeLight.enabled=true;
+            if(contactShadow) contactShadow.enabled=true;
             warning.enabled=false;
             visual.enabled=true;
             bodyCollider.enabled=true;
@@ -56,6 +61,7 @@ namespace PixelZombieSurvivor.Enemies
 
         public override void TakeDamage(DamageInfo damage)
         {
+            if(emergeAt>0) return;
             if(artRow!=6 && damage.SourceFaction==Faction.Player)
             {
                 foreach(var ally in ActiveZombies)

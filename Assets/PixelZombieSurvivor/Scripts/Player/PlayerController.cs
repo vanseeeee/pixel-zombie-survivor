@@ -78,6 +78,7 @@ namespace PixelZombieSurvivor.Player
 
         private void Update()
         {
+            if (health && !health.IsAlive) return;
             if (bodyRenderer != null && aimCamera != null)
             {
                 Vector2 pointer = aimCamera.ScreenToWorldPoint(input.PointerScreenPosition);

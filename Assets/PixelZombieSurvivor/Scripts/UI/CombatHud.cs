@@ -135,7 +135,7 @@ namespace PixelZombieSurvivor.UI
         private void RefreshDash()
         {
             if (!status || !hudCamera || !player || !weapons) return;
-            status.position=hudCamera.WorldToScreenPoint(player.transform.position+Vector3.down*.85f);
+            status.position=hudCamera.WorldToScreenPoint(player.transform.position+Vector3.down*1.09f);
             dashFill.fillAmount=weapons.IsReloading ? weapons.ReloadProgress :
                 playerController ? playerController.DashReady01 : 1;
             dashFill.color=weapons.IsReloading ? ShieldColor : UiTheme.Gold;

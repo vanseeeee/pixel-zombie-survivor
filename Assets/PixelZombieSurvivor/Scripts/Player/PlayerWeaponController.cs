@@ -42,6 +42,20 @@ namespace PixelZombieSurvivor.Player
         private bool buildModeActive;
         private bool inspecting;
         private bool gameOver;
+        private Transform supportHand;
+        private PlayerBuffs perks;
+        private PlayerController movement;
+
+        private Transform AddHand(int index)
+        {
+            var hand=new GameObject(index==0 ? "Grip" : "Support").AddComponent<SpriteRenderer>();
+            hand.sprite=NightBase.Detail(480+index*14,368,14,12);
+            hand.sortingOrder=weaponVisual.sortingOrder+1;
+            hand.transform.SetParent(weaponVisual.transform,false);
+            hand.transform.localScale=Vector3.one*.64f;
+            hand.transform.localPosition=new Vector3(index==0 ? -.24f : .19f,-.1f,0);
+            return hand.transform;
+        }
 
         public event Action<WeaponRuntime> WeaponChanged;
         public event Action AmmoChanged;
@@ -80,6 +94,10 @@ namespace PixelZombieSurvivor.Player
 
         private void Start()
         {
+            perks=GetComponent<PlayerBuffs>();
+            movement=GetComponent<PlayerController>();
+            AddHand(0);
+            supportHand=AddHand(1);
             if (ShopManager.Instance != null)
             {
                 shopOpen = ShopManager.Instance.IsOpen;
@@ -114,9 +132,10 @@ namespace PixelZombieSurvivor.Player
 
         private void Update()
         {
+            if(gameOver || (GameManager.Instance && GameManager.Instance.IsPaused)) return;
             Aim();
 
-            if (!CanUseWeapon)
+            if (!CanUseWeapon || (perks && perks.AwaitingChoice))
             {
                 return;
             }
@@ -259,7 +278,14 @@ namespace PixelZombieSurvivor.Player
             weaponPivot.rotation = Quaternion.Euler(0f, 0f, angle);
             if (weaponVisual)
             {
-                weaponVisual.transform.localPosition = new Vector3(.32f-Recoil*.12f,-.1f,0);
+                float dip=movement && movement.IsDashing ? .27f : 0;
+                weaponVisual.transform.localPosition = new Vector3(.47f-Recoil*.12f,-.1f-dip,0);
+                if(supportHand)
+                {
+                    float reach=CurrentWeapon!=null && CurrentWeapon.Data.name=="Weapon_Pistol" ? -.07f : .19f;
+                    float pull=IsReloading ? Mathf.Sin(ReloadProgress*Mathf.PI) : 0;
+                    supportHand.localPosition=new Vector3(reach-.24f*pull,-.1f-.23f*pull,0);
+                }
                 weaponVisual.transform.localRotation = Quaternion.Euler(0,0,tilt);
             }
 
@@ -415,10 +441,11 @@ namespace PixelZombieSurvivor.Player
 
             weaponVisual.sprite = weapon != null ? NightBase.Gun(weapon.Data) : null;
             weaponVisual.enabled = weaponVisual.sprite != null;
+            weaponVisual.transform.localScale=Vector3.one*1.35f;
             drawTilt = 32;
             if (muzzle && weapon != null)
-                muzzle.localPosition = new Vector3(weapon.Data.name == "Weapon_Pistol" ? .51f :
-                    weapon.Data.name == "Weapon_SMG" ? .72f : .98f,0,0);
+                muzzle.localPosition = new Vector3(weapon.Data.name == "Weapon_Pistol" ? .72f :
+                    weapon.Data.name == "Weapon_SMG" ? .98f : 1.31f,0,0);
         }
 
         private void HandleShopToggled(bool isOpen)
@@ -444,6 +471,7 @@ namespace PixelZombieSurvivor.Player
         private void HandleGameStateChanged(GameState state)
         {
             gameOver = state == GameState.GameOver;
+            if(gameOver && weaponVisual) weaponVisual.gameObject.SetActive(false);
         }
 
         private void OnDestroy()

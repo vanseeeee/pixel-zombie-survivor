@@ -570,4 +570,93 @@ for x in [6,33]:
   box((x-1,y-1,x+1,y+1),ink)
   d.point((x,y-1),rim)
 finish()
+# 48 px soldier. Boots and hips follow movement while the independent gun aims.
+olive='#666333'
+hi='#a5a350'
+lo='#373a24'
+for f in range(30):
+ tile(f%10*48,368+f//10*48,48,48)
+ stride=[0,0,0,3,6,3,0,-3,-6,-3][f%10]
+ rush=10<=f<20
+ slide=20<=f<23
+ dead=f>=25
+ dip=(f in [1,3,7,13,17,23,24])+3*rush+7*slide
+ x=24+3*rush+5*slide-(f==23)*3
+ y=22+dip
+ for side in (-1,1):
+  a=x+side*5
+  foot=24+side*(6+stride)-(3 if rush else 0)
+  bottom=45-(side*stride>0)*(5 if rush else 3)
+  if slide:foot=8 if side<0 else 37
+  knee=(foot+2,bottom-7)
+  points=[(a,y+8),knee,(foot,bottom-2)]
+  line(points,ink,10)
+  line(points,lo,7)
+  line([(a-2,y+9),(foot-1,bottom-7)],olive,3)
+  plate(foot-3,bottom-11,foot+4,bottom-6,olive,hi)
+  plate(foot-4,bottom-5,foot+4,bottom,'#302622','#705343')
+  box((foot+3,bottom-3,foot+6,bottom),ink)
+  line((foot-2,bottom-2,foot+4,bottom-2),'#5a4130')
+ plate(x-19,y-5,x-8,y+11,lo,hi)
+ plate(x-18,y-3,x-12,y+5,olive,'#838448')
+ for b in [y,y+7]:line((x-18,b,x-12,b),'#272822',2)
+ plate(x-11,y-6,x+8,y+11,'#48492b','#918251')
+ plate(x-9,y-4,x+7,y+6,'#303130','#777044')
+ for a in range(x-9,x+5,5):plate(a,y+4,a+4,y+10,'#665a38','#bc9c64')
+ line((x-10,y+11,x+7,y+11),ink,2)
+ plate(x-3,y+9,x+2,y+12,'#645747','#b49c73')
+ # cheek, ear pad, collar, chin strap and visor
+ plate(x-7,y-14,x+10,y-2,'#ac6541','#c78c5d')
+ box((x,y-11,x+9,y-5),'#efa766')
+ box((x+4,y-8,x+11,y-6),'#f5ba7a')
+ line((x-3,y-10,x-3,y-4,x+1,y-2),ink,2)
+ box((x+1,y-10,x+3,y-7),ink)
+ box((x+8,y-10,x+9,y-7),ink)
+ line((x+5,y-4,x+9,y-4),'#592f2b')
+ plate(x-9,y-12,x-4,y-4,lo,olive)
+ oval((x-12,y-21,x+11,y-4),None,ink,2)
+ d.polygon([(x-12,y-11),(x-11,y-16),(x-6,y-21),(x+5,y-21),(x+10,y-17),(x+12,y-11)],olive,ink)
+ box((x-8,y-16,x-3,y-15),hi)
+ line((x-5,y-19,x+4,y-19),'#b2ad5c')
+ line((x+6,y-18,x+9,y-14),lo,3)
+ box((x-13,y-14,x+13,y-10),ink)
+ box((x-11,y-13,x+11,y-12),'#f8ba18')
+ line((x-6,y-13,x+7,y-13),'#ffed59')
+ plate(x-12,y-3,x-5,y+4,olive,hi)
+ box((x-11,y,x-6,y+1),'#545434')
+ if dead:
+  frame=f-25
+  pose=im.rotate(frame*22,resample=Image.Resampling.NEAREST)
+  im=Image.new('RGBA',(48,48))
+  im.alpha_composite(pose,(0,frame*2))
+ finish()
+# Trigger hand and support hand.
+for k in range(2):
+ tile(480+k*14,368,14,12)
+ plate(0,3,9,10,olive,hi)
+ plate(5,1,13,9,'#453729','#a18451')
+ for x in (7,9,11):line((x,4,x,7),'#231f23')
+ box((6,2,10,3),'#ab7b4c')
+ finish()
+# Optional equipment torn from abandoned base uniforms.
+for i in range(8):
+ tile(48+i*24,320,24,16)
+ if i%4==0:
+  oval((3,1,18,12),'#434736',ink)
+  box((2,8,21,10),ink)
+  box((5,4,10,5),'#797649')
+  line((9,3,14,3),'#918468')
+ elif i%4==1:
+  line((4,10,6,5,9,7,10,1,12,6,15,4,16,10),ink,3)
+  line((5,9,6,6,10,8,11,3,13,7,15,6,16,10),'#8f373e',2)
+ elif i%4==2:
+  plate(3,6,20,10,'#882f36','#d15146')
+  line((6,8,2,12,0,11),'#912834',2)
+ else:
+  plate(4,4,18,10,'#655046','#a58b73')
+  for x in [6,11,16]: line((x,5,x-2,9),dark)
+ if i>=4:
+  line((6,5,12,7,10,10),'#4c192c',2)
+  box((14,6,16,7),'#bd9b5b')
+ finish()
 atlas.save('Assets/PixelZombieSurvivor/Resources/Mutants.png')

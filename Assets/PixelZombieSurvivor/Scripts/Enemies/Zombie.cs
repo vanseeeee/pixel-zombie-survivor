@@ -45,6 +45,46 @@ namespace PixelZombieSurvivor.Enemies
         private Vector3 visualBasePosition;
         private int artRow;
         private float bobSeed;
+        private SpriteRenderer headGear,eyeLight,contactShadow;
+        private float arrived;
+        private int variant;
+        private const float BodyScale=1.38f;
+
+        private SpriteRenderer DetailLayer(string label,int order)
+        {
+            var obj=new GameObject(label);
+            obj.transform.SetParent(visual.transform,false);
+            var view=obj.AddComponent<SpriteRenderer>();
+            view.sortingOrder=visual.sortingOrder+order;
+            return view;
+        }
+
+        private void Dress()
+        {
+            if(!headGear)
+            {
+                headGear=DetailLayer("Salvaged gear",1);
+                eyeLight=DetailLayer("Eye glow",2);
+                eyeLight.sprite=NightBase.Cut(384,208,128,80);
+                var shadow=transform.Find("Shadow");
+                if(shadow) contactShadow=shadow.GetComponent<SpriteRenderer>();
+                if(contactShadow)
+                {
+                    contactShadow.sprite=NightBase.Detail(368,264,96,48);
+                    contactShadow.color=Color.white;
+                    shadow.localPosition=Vector3.down*.68f;
+                    shadow.localScale=new Vector3(.35f,.2f,1);
+                }
+            }
+            arrived=Time.time+(artRow==7?1.4f:0);
+            variant=(variant+1+Mathf.Abs(GetInstanceID()%2))%3;
+            headGear.sprite=NightBase.Detail(48+((artRow+variant*3)%8)*24,320,24,16);
+            headGear.enabled=variant!=0 && artRow!=8;
+            eyeLight.enabled=artRow!=7;
+            if(contactShadow) contactShadow.enabled=artRow!=7;
+            visual.transform.localScale=Vector3.one*BodyScale;
+            UpdateVisuals();
+        }
         private bool moving;
         private bool attackPlaying;
 
@@ -131,6 +171,7 @@ namespace PixelZombieSurvivor.Enemies
             }
 
             transform.localScale = Vector3.one * data.Scale;
+            Dress();
             SpawnSpecialist();
             ChooseTarget();
 
@@ -377,7 +418,19 @@ namespace PixelZombieSurvivor.Enemies
             }
 
             float bob = moving ? Mathf.Sin(Time.time * walkBobSpeed + bobSeed) * walkBobAmplitude : 0f;
-            visual.transform.localPosition = visualBasePosition + new Vector3(0f, bob, 0f);
+            float rise=Mathf.SmoothStep(0,1,(Time.time-arrived)/.23f);
+            float pulse=.5f+.5f*Mathf.Sin(Time.time*(artRow==5?10:4)+bobSeed);
+            visual.transform.localScale=new Vector3(BodyScale,BodyScale*(.12f+.88f*rise),1);
+            visual.transform.localPosition=visualBasePosition+Vector3.up*(bob-.66f*(1-rise));
+            float side=visual.flipX?-1:1;
+            float offset=artRow==2 ? .21f : 0;
+            headGear.flipX=visual.flipX;
+            headGear.transform.localScale=Vector3.one*.73f;
+            headGear.transform.localPosition=new Vector3(offset*side,.49f,0);
+            eyeLight.transform.localPosition=new Vector3((offset+.08f)*side,.24f,0);
+            eyeLight.transform.localScale=Vector3.one*(artRow==5 ? .12f+pulse*.22f : .11f);
+            eyeLight.color=artRow==4 ? new Color(.57f,1,.05f,.52f) :
+                artRow==5 ? new Color(1,.08f,.01f,.43f+pulse*.41f) : new Color(1,.78f,.22f,.33f+pulse*.15f);
         }
 
         private void FaceDirection(Vector2 direction)
@@ -420,6 +473,7 @@ namespace PixelZombieSurvivor.Enemies
             if (body != null) body.simulated = false;
             if (animator != null) animator.Pause();
 
+            if(eyeLight) eyeLight.enabled=false;
             DropCoins();
             StartCoroutine(Collapse());
         }
@@ -428,7 +482,11 @@ namespace PixelZombieSurvivor.Enemies
         {
             for(float elapsed=0;elapsed<.24f;elapsed+=Time.deltaTime)
             {
-                if(visual) visual.transform.localScale=new Vector3(1+elapsed,1-elapsed*4,1);
+                if(visual)
+                {
+                    visual.transform.localScale=new Vector3(BodyScale*(1+elapsed),BodyScale*(1-elapsed*4),1);
+                    visual.transform.localPosition=visualBasePosition+Vector3.down*(elapsed*2.7f);
+                }
                 yield return null;
             }
             if(PoolService.Instance) PoolService.Instance.Despawn(gameObject);

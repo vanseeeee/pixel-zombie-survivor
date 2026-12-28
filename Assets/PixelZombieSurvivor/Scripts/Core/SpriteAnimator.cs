@@ -144,6 +144,8 @@ namespace PixelZombieSurvivor.Core
             Completed?.Invoke();
         }
 
+        public void RestoreFrame() => ApplyFrame();
+
         private void ApplyFrame()
         {
             if (target == null || activeFrames == null || activeFrames.Length == 0)

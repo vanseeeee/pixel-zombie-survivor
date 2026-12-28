@@ -20,46 +20,72 @@ namespace PixelZombieSurvivor.Player
         [SerializeField, Min(0f)] private float walkVelocityThreshold = 0.05f;
 
         private Rigidbody2D body;
-        private bool walking;
+        private PlayerController movement;
+        private PlayerWeaponController weapons;
+        private PlayerHealth health;
+        private SpriteRenderer soldier;
+        private Sprite[] runFrames, dashFrames;
+        private float fellAt=-1;
+
+        private static Sprite[] Frames(int first,int count)
+        {
+            var result=new Sprite[count];
+            for(int i=0;i<count;i++)
+            {
+                int frame=first+i;
+                result[i]=NightBase.Detail(frame%10*48,368+frame/10*48,48,48);
+            }
+            return result;
+        }
 
         private void Awake()
         {
-            body = GetComponent<Rigidbody2D>();
-            if (animator == null)
-            {
-                animator = GetComponent<SpriteAnimator>();
-            }
+            body=GetComponent<Rigidbody2D>();
+            movement=GetComponent<PlayerController>();
+            weapons=GetComponent<PlayerWeaponController>();
+            health=GetComponent<PlayerHealth>();
+            soldier=GetComponent<SpriteRenderer>();
+            if(!animator) animator=GetComponent<SpriteAnimator>();
         }
 
         private void Start()
         {
-            if (animator == null)
+            idleFrames=Frames(0,2);
+            walkFrames=Frames(2,8);
+            runFrames=Frames(12,8);
+            dashFrames=Frames(20,3);
+            animator.Configure(idleFrames,idleFps,true);
+            var shadow=transform.Find("Shadow");
+            if(shadow)
             {
-                return;
+                shadow.localPosition=Vector3.down*.81f;
+                shadow.localScale=new Vector3(.43f,.24f,1);
+                var view=shadow.GetComponent<SpriteRenderer>();
+                view.sprite=NightBase.Detail(368,264,96,48);
+                view.color=Color.white;
             }
-
-            idleFrames = NightBase.Clip(0,0,2);
-            walkFrames = NightBase.Clip(0,2,8);
-            walking = false;
-            animator.Configure(idleFrames, idleFps, true);
         }
 
-        private void Update()
+        private void LateUpdate()
         {
-            if (animator == null || body == null)
+            if(!health.IsAlive)
             {
+                if(fellAt<0) fellAt=Time.unscaledTime;
+                animator.Pause();
+                int frame=Mathf.Min(4,(int)((Time.unscaledTime-fellAt)*13));
+                soldier.sprite=NightBase.Detail((5+frame)*48,464,48,48);
                 return;
             }
+            float speed=body.linearVelocity.magnitude;
+            if(movement.IsDashing) animator.Configure(dashFrames,19,true);
+            else if(speed>4.65f) animator.Configure(runFrames,walkFps*1.35f,true);
+            else if(speed>walkVelocityThreshold) animator.Configure(walkFrames,walkFps,true);
+            else animator.Configure(idleFrames,idleFps,true);
 
-            bool isWalking = body.linearVelocity.sqrMagnitude > walkVelocityThreshold * walkVelocityThreshold;
-            if (isWalking == walking)
-            {
-                return;
-            }
-
-            walking = isWalking;
-            Sprite[] clip = isWalking && walkFrames != null && walkFrames.Length > 0 ? walkFrames : idleFrames;
-            animator.Configure(clip, isWalking ? walkFps : idleFps, true);
+            animator.RestoreFrame();
+            // Temporary poses override the current stride without changing the rigidbody.
+            if(!movement.IsDashing && (weapons.Recoil>.18f || weapons.IsReloading))
+                soldier.sprite=NightBase.Detail(weapons.IsReloading?192:144,464,48,48);
         }
     }
 }
