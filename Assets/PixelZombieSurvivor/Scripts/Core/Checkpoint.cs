@@ -1,0 +1,149 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using PixelZombieSurvivor.Building;
+using PixelZombieSurvivor.Data;
+using PixelZombieSurvivor.Player;
+using UnityEngine;
+
+namespace PixelZombieSurvivor.Core
+{
+    [Serializable]
+    public sealed class Checkpoint
+    {
+        [Serializable] public struct Gun { public string id; public int clip,reserve; }
+        [Serializable] public struct Structure { public string id; public Vector2Int cell; public int level,invested; public float hp; }
+        public int version,wave,sector,kills,money,equipped;
+        public bool endless,expanded;
+        public float hp,maximum,shield;
+        public Vector3 location;
+        public int[] ranks;
+        public BuffType[] choices;
+        public List<Gun> guns=new List<Gun>();
+        public List<Structure> buildings=new List<Structure>();
+        private static string PathName => Path.Combine(Application.persistentDataPath,"run-v2.json");
+
+        private static T Lookup<T>(IReadOnlyList<T> catalogue,string id) where T:ScriptableObject
+        {
+            foreach(var entry in catalogue) if(entry && entry.name==id) return entry;
+            return null;
+        }
+
+        public static Checkpoint Read()
+        {
+            foreach(var path in new[]{PathName,PathName+".bak"})
+            {
+                if(!File.Exists(path)) continue;
+                try
+                {
+                    var value=JsonUtility.FromJson<Checkpoint>(File.ReadAllText(path));
+                    if(value!=null && value.Valid()) return value;
+                }
+                catch(Exception e) when(e is IOException || e is ArgumentException || e is UnauthorizedAccessException)
+                {
+                    Debug.LogWarning(e.Message);
+                }
+            }
+            return null;
+        }
+
+        private bool Valid()
+        {
+            var db=GameDatabaseSO.Load();
+            if(version!=2 || wave<0 || sector!=wave/5%6 || money<0 || kills<0 ||
+               !(hp>0 && hp<=maximum && maximum<1000000) || !(shield>=0) ||
+               !(Mathf.Abs(location.x)<21 && Mathf.Abs(location.y)<13) ||
+               ranks==null || ranks.Length!=30 || choices==null || (choices.Length!=0 && choices.Length!=3) ||
+               guns==null || guns.Count==0 || guns[0].id!=db.StartingWeapon.name ||
+               equipped<0 || equipped>=guns.Count || buildings==null) return false;
+            var picked=new HashSet<BuffType>();
+            foreach(var c in choices) if((uint)c>=30 || !picked.Add(c)) return false;
+            foreach(int rank in ranks) if(rank<0 || rank>wave/3) return false;
+            var weapons=new HashSet<string>();
+            foreach(var gun in guns)
+            {
+                var data=Lookup(db.Weapons,gun.id);
+                if(!data || !weapons.Add(gun.id) || gun.clip<0 || gun.clip>data.ClipSize ||
+                   gun.reserve<0 || gun.reserve>data.MaxReserveAmmo) return false;
+            }
+            var cells=new HashSet<Vector2Int>();
+            foreach(var b in buildings)
+            {
+                var data=Lookup(db.Buildings,b.id);
+                if(!data || !cells.Add(b.cell) || !GridManager.Instance.IsInsideFullArena(b.cell) ||
+                   b.level<1 || b.level>data.MaxLevel || b.invested<0 || !(b.hp>0 && b.hp<=data.GetMaxHealth(b.level))) return false;
+            }
+            return true;
+        }
+
+        public static void Clear()
+        {
+            foreach(string suffix in new[]{".bak",".tmp",""}) File.Delete(PathName+suffix);
+        }
+
+        public static string Write(GameManager game,bool endless,string previous)
+        {
+            var p=game.Player;
+            var inventory=p.GetComponent<PlayerWeaponController>();
+            var perks=p.GetComponent<PlayerBuffs>();
+            var save=new Checkpoint
+            {
+                version=2,wave=game.WaveManager.CurrentWave,sector=Sector.Instance.Index,
+                kills=game.WaveManager.TotalKills,money=CurrencyManager.Instance.Balance,
+                equipped=inventory.CurrentIndex,endless=endless,expanded=GridManager.Instance.IsExpanded,
+                hp=p.CurrentHealth,maximum=p.MaxHealth,shield=p.Shield,location=p.transform.position,
+                ranks=perks.Ranks,choices=new List<BuffType>(perks.Choices).ToArray()
+            };
+            foreach(var gun in inventory.OwnedWeapons)
+                save.guns.Add(new Gun{id=gun.Data.name,clip=gun.Clip,reserve=gun.Reserve});
+            foreach(var b in BuildingBase.Active)
+                if(b && b.HasCell && b.IsAlive)
+                    save.buildings.Add(new Structure{id=b.Data.name,cell=b.Cell,level=b.Level,invested=b.InvestedCoins,hp=b.CurrentHealth});
+            string json=JsonUtility.ToJson(save);
+            if(json==previous) return previous;
+            string path=PathName;
+            using(var file=new FileStream(path+".tmp",FileMode.Create,FileAccess.Write,FileShare.None))
+            {
+                byte[] bytes=System.Text.Encoding.UTF8.GetBytes(json);
+                file.Write(bytes,0,bytes.Length);
+                file.Flush(true);
+            }
+            if(File.Exists(path)) File.Replace(path+".tmp",path,path+".bak");
+            else File.Move(path+".tmp",path);
+            return json;
+        }
+
+        public void Apply(GameManager game)
+        {
+            var db=GameDatabaseSO.Load();
+            var player=game.Player;
+            game.WaveManager.RestoreProgress(wave,kills);
+            player.GetComponent<Rigidbody2D>().position=location;
+            player.transform.position=location;
+            player.RestoreVitals(maximum,hp);
+            CurrencyManager.Instance.RestoreBalance(money);
+            var inventory=player.GetComponent<PlayerWeaponController>();
+            for(int i=0;i<guns.Count;i++)
+            {
+                var gun=guns[i];
+                inventory.UnlockWeapon(Lookup(db.Weapons,gun.id),false);
+                inventory.OwnedWeapons[i].Restore(gun.clip,gun.reserve);
+            }
+            inventory.SelectWeapon(equipped);
+            inventory.RefreshAmmo();
+            var grid=GridManager.Instance;
+            grid.SetExpanded(expanded);
+            foreach(var b in buildings)
+            {
+                var data=Lookup(db.Buildings,b.id);
+                var instance=UnityEngine.Object.Instantiate(data.Prefab,grid.CellToWorld(b.cell),Quaternion.identity);
+                var building=instance.GetComponent<BuildingBase>();
+                building.Initialize(data);
+                building.RestoreLevel(b.level,b.invested,b.hp);
+                if(!grid.TryOccupy(b.cell,building)) UnityEngine.Object.Destroy(instance);
+            }
+            player.GetComponent<PlayerBuffs>().RestorePerks(ranks,choices,wave,kills);
+            player.RestoreShield(shield);
+        }
+    }
+}

@@ -40,6 +40,23 @@ namespace PixelZombieSurvivor.Player
         public string GetBuffDescription(BuffType card) =>
             Labels[Rarity[(int)card]]+"\n\n"+Effects[(int)card]+"\n\nУровень "+Rank(card);
 
+        internal int[] Ranks => ranks;
+        internal void RestorePerks(int[] levels,BuffType[] pending,int wave,int kills)
+        {
+            System.Array.Copy(levels,ranks,ranks.Length);
+            lastKills=kills;
+            VampirismLevel=Rank(BuffType.Vampirism);
+            SpeedLevel=Rank(BuffType.Speed);
+            ShieldLevel=Rank(BuffType.Shield);
+            controller.AddSpeedBonus(Mathf.Pow(1+speedBonusPerPick,SpeedLevel)*Mathf.Pow(1.3f,Rank(BuffType.Stim))-1);
+            health.SetShield(ShieldCapacity);
+            choices.Clear();
+            choices.AddRange(pending);
+            AwaitingChoice=choices.Count==3;
+            BuffsChanged?.Invoke();
+            if(AwaitingChoice) ChoiceRequested?.Invoke(wave);
+        }
+
         private void Deal()
         {
             choices.Clear();

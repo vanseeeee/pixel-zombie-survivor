@@ -104,6 +104,13 @@ namespace PixelZombieSurvivor.Core
         }
 
         /// <summary>Used by runtime initialization (waves, buildings, upgrades).</summary>
+        internal void RestoreVitals(float maximum,float value)
+        {
+            maxHealth=maximum;
+            currentHealth=Mathf.Clamp(value,.001f,maximum);
+            RaiseHealthChanged();
+        }
+
         public void SetMaxHealth(float value, bool refill = true)
         {
             maxHealth = Mathf.Max(1f, value);

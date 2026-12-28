@@ -74,6 +74,14 @@ namespace PixelZombieSurvivor.Building
             HasCell = true;
         }
 
+        internal void RestoreLevel(int level,int invested,float hp)
+        {
+            Level=level;
+            InvestedCoins=invested;
+            RestoreVitals(Data.GetMaxHealth(level),hp);
+            Upgraded?.Invoke(this);
+        }
+
         public bool TryUpgrade()
         {
             if (data == null || !IsAlive || IsMaxLevel)

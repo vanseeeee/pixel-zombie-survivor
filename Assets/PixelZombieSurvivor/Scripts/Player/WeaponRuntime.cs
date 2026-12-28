@@ -23,6 +23,12 @@ namespace PixelZombieSurvivor.Player
 
         public bool CanFire => Clip > 0;
 
+        internal void Restore(int clip,int reserve)
+        {
+            Clip=clip;
+            Reserve=reserve;
+        }
+
         public bool ConsumeRound()
         {
             if (Clip <= 0)

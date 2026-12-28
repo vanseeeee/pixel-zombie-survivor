@@ -10,6 +10,9 @@ namespace PixelZombieSurvivor.Core
         private Canvas canvas;
         private int page;
         private bool open=true;
+        private Checkpoint saved;
+        private string previous;
+        private float nextSave;
         private bool busy;
         private int fps;
         private float volume,shake;
@@ -19,6 +22,7 @@ namespace PixelZombieSurvivor.Core
         public void Setup(GameManager manager, Canvas hud)
         {
             game=manager;
+            saved=Checkpoint.Read();
             canvas=hud;
             canvas.enabled=false;
             game.SetTransit(true);
@@ -60,6 +64,9 @@ namespace PixelZombieSurvivor.Core
             if(page==0)
             {
                 if(Button("Новая игра")) Launch(false);
+                GUI.enabled=saved!=null;
+                if(Button("Продолжить")) Launch(saved.endless,saved);
+                GUI.enabled=true;
                 if(Button("Бесконечный режим")) Launch(true);
                 if(Button("Достижения")) page=1;
                 if(Button("Статистика")) page=2;
@@ -127,19 +134,62 @@ namespace PixelZombieSurvivor.Core
             lastKills=kills;
         }
 
-        private void Launch(bool endless)
+        private void LateUpdate()
+        {
+            if(open || !game.WaveManager.AwaitingStart || Time.unscaledTime<nextSave) return;
+            nextSave=Time.unscaledTime+.6f;
+            SaveNow();
+        }
+
+        public void SaveNow()
+        {
+            if(open || game.InTransit || !game.IsRunning || !game.WaveManager.AwaitingStart) return;
+            try { previous=Checkpoint.Write(game,Endless,previous); }
+            catch(System.Exception e) { Debug.LogWarning("Не удалось сохранить забег. "+e.Message); }
+        }
+
+        private void OnApplicationQuit() => SaveNow();
+
+        private void Launch(bool endless,Checkpoint resume=null)
         {
             if(busy) return;
             busy=true;
             Endless=endless;
             foreach(var walker in walkers) Destroy(walker.gameObject);
-            PlayerPrefs.SetInt("PZS.Runs",PlayerPrefs.GetInt("PZS.Runs",0)+1);
+            StartCoroutine(Enter(resume));
+        }
+
+        private IEnumerator Enter(Checkpoint resume)
+        {
+            if(resume!=null)
+            {
+                yield return Sector.Instance.Load(resume.sector);
+                resume.Apply(game);
+                lastKills=resume.kills;
+            }
+            else
+            {
+                Checkpoint.Clear();
+                PlayerPrefs.SetInt("PZS.Runs",PlayerPrefs.GetInt("PZS.Runs",0)+1);
+            }
+            game.StateChanged+=OnState;
+            game.WaveManager.ReadyForNextWave+=OnReady;
             game.WaveManager.WaveCompleted+=Record;
             game.WaveManager.KillsChanged+=CountKills;
             game.WaveManager.BeginRun();
             canvas.enabled=true;
             game.SetTransit(false);
             open=false;
+        }
+
+        private void OnReady(int wave) => SaveNow();
+
+        private void OnState(GameState state)
+        {
+            if(state!=GameState.GameOver) return;
+            PlayerPrefs.Save();
+            try { Checkpoint.Clear(); }
+            catch(System.IO.IOException e) { Debug.LogWarning(e.Message); }
         }
     }
 }

@@ -80,6 +80,13 @@ namespace PixelZombieSurvivor.Waves
             }
         }
 
+        internal void RestoreProgress(int wave,int kills)
+        {
+            CurrentWave=wave;
+            totalKills=kills;
+            KillsChanged?.Invoke(kills);
+        }
+
         public void BeginRun()
         {
             if (runRoutine != null)
@@ -129,6 +136,10 @@ namespace PixelZombieSurvivor.Waves
                 return;
             }
 
+            if(GameManager.Instance.IsPaused) return;
+            var perks=player.GetComponent<PlayerBuffs>();
+            if(perks && perks.AwaitingChoice) return;
+            GameManager.Instance.GetComponent<StartMenu>()?.SaveNow();
             startRequested = true;
         }
 

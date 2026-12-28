@@ -27,6 +27,12 @@ namespace PixelZombieSurvivor.Core
             CoinsChanged?.Invoke(Balance);
         }
 
+        internal void RestoreBalance(int value)
+        {
+            Balance=value;
+            CoinsChanged?.Invoke(value);
+        }
+
         public void Add(int amount)
         {
             if (amount <= 0)

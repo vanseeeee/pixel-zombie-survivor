@@ -80,6 +80,12 @@ namespace PixelZombieSurvivor.Player
         }
 
         /// <summary>Sets shield capacity and refills the shield to full.</summary>
+        internal void RestoreShield(float amount)
+        {
+            shield=Mathf.Clamp(amount,0,maxShield);
+            ShieldChanged?.Invoke(shield,maxShield);
+        }
+
         public void SetShield(float capacity)
         {
             maxShield = Mathf.Max(0f, capacity);

@@ -204,6 +204,8 @@ namespace PixelZombieSurvivor.Player
             AmmoChanged?.Invoke();
         }
 
+        internal void RefreshAmmo() => AmmoChanged?.Invoke();
+
         public bool AddAmmoToAll(int amount)
         {
             bool changed = false;
