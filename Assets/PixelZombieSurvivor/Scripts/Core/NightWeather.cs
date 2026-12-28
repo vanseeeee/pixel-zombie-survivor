@@ -1,0 +1,113 @@
+using UnityEngine;
+
+namespace PixelZombieSurvivor.Core
+{
+    [RequireComponent(typeof(NightBase))]
+    public sealed class NightWeather : MonoBehaviour
+    {
+        private readonly SpriteRenderer[] rain = new SpriteRenderer[220];
+        private readonly SpriteRenderer[] lights = new SpriteRenderer[6];
+        private readonly SpriteRenderer[] reflections = new SpriteRenderer[6];
+        private readonly SpriteRenderer[] mist = new SpriteRenderer[12];
+        private readonly SpriteRenderer[] rings = new SpriteRenderer[8];
+        private SpriteRenderer flash;
+        private NightBase scene;
+        private readonly Color amber = new Color(1,.51f,.11f);
+        private readonly Color blue = new Color(.44f,.67f,1);
+        private float intensity;
+        private float nextBolt = 9;
+        private float lightning;
+        private bool enabledEffects;
+
+        private void Start()
+        {
+            scene=GetComponent<NightBase>();
+            enabledEffects=PlayerPrefs.GetInt("PZS.Weather",1)!=0;
+            var glow=NightBase.Cut(384,208,128,80);
+            for (int i=0;i<lights.Length;i++)
+            {
+                Vector3 p=scene.lamps[i];
+                lights[i]=scene.Put("Halo",glow,p.x,p.y,13);
+                p=scene.puddles[i];
+                reflections[i]=scene.Put("Reflection",glow,p.x,p.y,-38);
+                reflections[i].transform.localScale=new Vector3(.3f,.62f,1);
+            }
+            for (int i=0;i<rain.Length;i++)
+                rain[i]=scene.Put("Rain",RuntimeSprites.White,0,0,25);
+            for (int i=0;i<mist.Length;i++)
+                mist[i]=scene.Put("Mist",glow,0,0,23);
+            for (int i=0;i<rings.Length;i++)
+            {
+                Vector3 p=scene.puddles[i];
+                rings[i]=scene.Put("Ripple",NightBase.Cut(288,496,16,16),p.x,p.y,-37);
+            }
+            flash=scene.Put("Lightning",RuntimeSprites.White,0,0,27);
+            flash.transform.localScale=new Vector3(40,24,1);
+            ApplyVisibility();
+            Update();
+        }
+
+        private void ApplyVisibility()
+        {
+            foreach(var v in mist) v.enabled=enabledEffects;
+            foreach(var v in rain) v.enabled=enabledEffects;
+            foreach(var v in rings) v.enabled=enabledEffects;
+            flash.enabled=enabledEffects;
+        }
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F8))
+            {
+                enabledEffects=!enabledEffects;
+                PlayerPrefs.SetInt("PZS.Weather",enabledEffects?1:0);
+                ApplyVisibility();
+            }
+            float t=Time.time;
+            for (int i=0;i<lights.Length;i++)
+            {
+                Color c=amber;
+                c.a=.48f+.1f*Mathf.Sin(13*t+i)+.06f*Mathf.Sin(33*t+i*3);
+                lights[i].color=c;
+                reflections[i].color=c;
+            }
+            if (!enabledEffects) return;
+            intensity=.66f+.3f*Mathf.Sin(.19f*t);
+            if (t>nextBolt)
+            {
+                nextBolt=t+13+6*Mathf.Sin(t);
+                lightning=.27f;
+            }
+            lightning=Mathf.MoveTowards(lightning,0,Time.deltaTime*1.35f);
+            flash.color=new Color(.69f,.8f,1,lightning);
+            for (int i=0;i<rain.Length;i++)
+            {
+                float age=Mathf.Repeat(i*.618034f+t*(.83f+.07f*(i%7)),1);
+                bool hit=age>.93f;
+                var drop=rain[i];
+                float x=Mathf.Repeat(i*17.27f-t*3.1f,40)-20;
+                float y=12-24*Mathf.Min(age,.93f);
+                drop.transform.SetPositionAndRotation(new Vector3(x,y),Quaternion.Euler(0,0,hit?0:-14));
+                drop.transform.localScale=hit ? new Vector3(.21f,.043f,1) : new Vector3(.038f,.21f+.07f*(i%5),1);
+                Color c=blue;
+                c.a=intensity*(.14f+.065f*(i%6));
+                drop.color=c;
+            }
+            for (int i=0;i<rings.Length;i++)
+            {
+                float age=Mathf.Repeat(t*1.5f+i*.41f,1);
+                rings[i].transform.localScale=new Vector3(age,age*.47f,1);
+                rings[i].color=new Color(.5f,.77f,1,(1-age)*intensity);
+            }
+            for (int i=0;i<mist.Length;i++)
+            {
+                bool smoke=i<4;
+                float age=Mathf.Repeat(t*.35f+i*.25f,1);
+                mist[i].transform.position=smoke ? new Vector3(-13-age,-8+age*3) :
+                    new Vector3(Mathf.Repeat(t*.6f+i*7,54)-27,i%2==0?10:-10);
+                mist[i].transform.localScale=smoke?Vector3.one*(.18f+age*.64f):new Vector3(3,2,1);
+                mist[i].color=smoke?new Color(.44f,.5f,.61f,.55f*(1-age)):new Color(.15f,.46f,.85f,.2f);
+            }
+        }
+    }
+}
