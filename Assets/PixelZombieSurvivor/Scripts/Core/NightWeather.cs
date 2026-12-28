@@ -64,9 +64,10 @@ namespace PixelZombieSurvivor.Core
                 ApplyVisibility();
             }
             float t=Time.time;
+            int sector=Sector.Instance.Index;
             for (int i=0;i<lights.Length;i++)
             {
-                Color c=amber;
+                Color c=sector==0 ? amber : Sector.Instance.LightColor;
                 c.a=.48f+.1f*Mathf.Sin(13*t+i)+.06f*Mathf.Sin(33*t+i*3);
                 lights[i].color=c;
                 reflections[i].color=c;
@@ -86,12 +87,15 @@ namespace PixelZombieSurvivor.Core
                 bool hit=age>.93f;
                 var drop=rain[i];
                 float x=Mathf.Repeat(i*17.27f-t*3.1f,40)-20;
-                float y=12-24*Mathf.Min(age,.93f);
+                float y=12-24*age;
+                if (sector==3) y=12-24*Mathf.Repeat(i*.618034f+t*.24f,1);
+                if (sector==1 || sector==5) y=-y;
                 drop.transform.SetPositionAndRotation(new Vector3(x,y),Quaternion.Euler(0,0,hit?0:-14));
-                drop.transform.localScale=hit ? new Vector3(.21f,.043f,1) : new Vector3(.038f,.21f+.07f*(i%5),1);
-                Color c=blue;
+                drop.transform.localScale=sector!=0 ? new Vector3(.075f,.07f,1) : hit ? new Vector3(.21f,.043f,1) : new Vector3(.038f,.21f+.07f*(i%5),1);
+                Color c=sector==0 ? blue : Sector.Instance.LightColor;
                 c.a=intensity*(.14f+.065f*(i%6));
                 drop.color=c;
+                drop.enabled=sector==0 || sector==3 || (i<45 && sector!=2);
             }
             for (int i=0;i<rings.Length;i++)
             {
@@ -106,7 +110,7 @@ namespace PixelZombieSurvivor.Core
                 mist[i].transform.position=smoke ? new Vector3(-13-age,-8+age*3) :
                     new Vector3(Mathf.Repeat(t*.6f+i*7,54)-27,i%2==0?10:-10);
                 mist[i].transform.localScale=smoke?Vector3.one*(.18f+age*.64f):new Vector3(3,2,1);
-                mist[i].color=smoke?new Color(.44f,.5f,.61f,.55f*(1-age)):new Color(.15f,.46f,.85f,.2f);
+                mist[i].color=smoke?new Color(.44f,.5f,.61f,.55f*(1-age)):sector==5?new Color(.85f,.08f,.16f,.48f):new Color(.15f,.46f,.85f,.2f);
             }
         }
     }

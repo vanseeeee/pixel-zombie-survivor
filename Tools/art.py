@@ -336,4 +336,109 @@ for lv in range(5):
  plate(9,8-lv,19,16+lv,steel if lv else '#89694b')
  line((11,10,16,10),gold)
  finish()
+# Landscape materials, perimeter landmarks and six boss portraits.
+for k,base in enumerate([(54,43,48),(38,56,64),(84,110,141),(23,46,57),(65,24,43)]):
+ for i in range(8):
+  tile(i*48,128+k*48,48,48)
+  for y in range(48):
+   for x in range(48):
+    m=r(-3,4)+int(3*math.sin((y+i)*.3)*math.sin(x*.31))
+    im.putpixel((x,y),tuple(c+m for c in base)+(255,))
+  if k==1 or k==3:
+   for n in [0,24]:
+    line((0,n,47,n),dark)
+    line((n,0,n,47),dark)
+   if k==3:line((4,4,4,19,19,19),'#376874')
+  for j in range(7):
+   x,y=r(48),r(48)
+   if k==4:line((x,y,x+3,y-6,x+8,y-7),'#6b233c',2)
+   elif k==2:line((x,y,x+6,y),'#6684a0')
+   elif k==0:line((x,y,x-5,y+4,x-2,y+7),'#221f2b')
+  finish()
+ tile(384,128+k*48,64,48)
+ if k==0:
+  plate(0,7,63,47,'#413947')
+  for x in [6,25,44]:
+   plate(x,11,x+12,36,ink)
+   for a in range(x+2,x+10):
+    line((a,34,a,r(14,32)),'#d94e25')
+    line((a,35,a,r(26,35)),gold)
+ if k==1:
+  plate(0,5,63,47,'#697580')
+  plate(5,9,24,30,'#d6d3bf')
+  for b in [(8,19,21,19),(15,12,15,26)]:line(b,'#b52e39',5)
+  for x in [30,45]:plate(x,11,x+14,47,steel)
+ if k==2:
+  for x in [17,45,33]:
+   box((x-3,33,x+3,47),'#342a2b')
+   for j in [17,10,3]:
+    d.polygon([(x,j),(x-15,j+21),(x+15,j+21)],'#183547',ink)
+    d.polygon([(x,j),(x-12,j+15),(x,j+10),(x+12,j+15)],'#a5c5d8')
+ if k==3:
+  for x in (4,35):
+   plate(x,1,x+24,47)
+   plate(x+2,6,x+22,40,'#14626c',cyan)
+   oval((x+6,10,x+17,28),'#67c774',ink)
+   line((x+4,10,x+4,35),cyan)
+ if k==4:
+  for j in range(36):
+   x,y=r(56),r(36)
+   oval((x,y,x+12,y+15),'#79273c','#371528')
+   line((x+2,y+6,x+5,y+3),'#e05351',2)
+ finish()
+for k,col in enumerate(['#a96257','#779d3d','#83568c','#80c6e5','#656f58','#be2941']):
+ tile(k*80,368,80,80)
+ for x in [17,46]:
+  plate(x,50,x+17,75,dark)
+  oval((x-2,70,x+19,78),ink)
+ oval((12,14,68,66),col,ink,3)
+ for s in [-1,1]:
+  x=40+26*s
+  oval((x-12,22,x+12,51),col,ink,2)
+  oval((x-11,39,x+11,59),col,ink,2)
+  if k in [2,3]:
+   for j in [0,12,24]:
+    a=40+(12+j)*s
+    d.polygon([(a-8,25),(a,0+j//2),(a+7,27)],'#cbdef3' if k==3 else '#e5c27c',ink)
+ oval((24,6,56,36),col,ink,2)
+ for x in [31,46]:
+  box((x,18,x+5,23),ink)
+  line((x+1,19,x+4,19),lamp,2)
+ for x in range(33,50,4):plate(x,28,x+4,33,'#f7ce9e')
+ if k==0:
+  box((28,37,52,61),'#987866',ink)
+  line((10,67,16,24),'#633c38',4)
+  plate(12,21,29,39,'#9b9091')
+ if k==1:
+  for x,y in [(15,18),(50,41),(62,14),(33,46),(11,43)]:
+   oval((x,y,x+12,y+12),'#afe336','#47592b',2)
+   oval((x+4,y+2,x+8,y+5),lamp)
+ if k==2:
+  for y in [34,43,52]:oval((23,y,58,y+10),'#c28047',ink)
+ if k==3:
+  for x in range(24,56,8):d.polygon([(x,35),(x+8,35),(x+4,59)],'#d6faff',steel)
+ if k==4:
+  plate(23,7,58,18)
+  for x in [7,56]:
+   plate(x,11,x+16,40)
+   for y in [15,25]:oval((x+4,y,x+12,y+8),'#f94633',ink)
+ if k==5:
+  for j in range(12):
+   x,y=r(7,61),r(2,56)
+   oval((x,y,x+14,y+16),'#a22f43','#520e2a',2)
+  oval((17,17,64,56),'#d56b60',ink,3)
+  oval((27,21,53,52),gold,ink,3)
+  oval((35,23,45,50),ink)
+ finish()
+tile(0,448,128,64)
+for y in [5,51]:plate(54,y,116,y+6)
+d.polygon([(1,32),(70,21),(70,43)],steel,ink)
+plate(4,17,12,46)
+oval((45,7,126,56),'#526052',ink,3)
+oval((91,11,122,52),'#21405a',ink,3)
+line((108,17,117,25),'#779caa',3)
+line((95,32,124,32),ink,3)
+plate(59,12,88,51,dark)
+for x in [55,91]:box((x,40,x+4,46),gold)
+finish()
 atlas.save('Assets/PixelZombieSurvivor/Resources/Defence.png')

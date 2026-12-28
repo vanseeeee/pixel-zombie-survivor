@@ -34,6 +34,8 @@ namespace PixelZombieSurvivor.Player
         private float dashUntil;
         private float dashReadyAt;
         private Vector2 dashDirection = Vector2.right;
+        private float frozenUntil;
+        public void Freeze(float seconds) => frozenUntil = Time.time + seconds;
         private float speedMultiplier = 1f;
 
         public bool IsDashing => Time.time < dashUntil;
@@ -98,7 +100,7 @@ namespace PixelZombieSurvivor.Player
 
             Vector2 desiredInput = CanMove ? input.Move : Vector2.zero;
             float speed = moveSpeed * speedMultiplier * (weapons != null ? weapons.CurrentMoveSpeedMultiplier : 1f);
-            Vector2 targetVelocity = desiredInput * speed;
+            Vector2 targetVelocity = desiredInput * speed * (Time.time < frozenUntil ? .45f : 1f);
             body.linearVelocity = Vector2.MoveTowards(
                 body.linearVelocity,
                 targetVelocity,

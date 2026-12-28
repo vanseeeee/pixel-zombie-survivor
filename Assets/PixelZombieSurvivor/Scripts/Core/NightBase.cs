@@ -109,6 +109,7 @@ namespace PixelZombieSurvivor.Core
             foreach (var p in puddles) Put("Water",Cut(288,208,96,64),p.x,p.y,-40);
             Put("Checkpoint",Cut(384,144,64,64),-6.7f,9.8f,-18);
             Put("Wreck",Cut(192,208,96,80),-14,-8,-10);
+            gameObject.AddComponent<Sector>();
             gameObject.AddComponent<NightWeather>();
             gameObject.AddComponent<Combat.CombatEffects>();
         }
