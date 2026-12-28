@@ -6,6 +6,13 @@ namespace PixelZombieSurvivor.Core
     public sealed class NightBase : MonoBehaviour
     {
         private static Texture2D sheet;
+        private static readonly Sprite[] marks = new Sprite[40];
+        internal static Sprite Symbol(int id)
+        {
+            if(marks[id]) return marks[id];
+            Rect rect=id<10?new Rect(id*5,377,5,7):new Rect((id-10)*16,352,16,16);
+            return marks[id]=Sprite.Create(Resources.Load<Texture2D>("Mutants"),rect,Vector2.one*.5f,24,0,SpriteMeshType.FullRect);
+        }
         private static readonly Dictionary<RectInt, Sprite> slices = new Dictionary<RectInt, Sprite>();
         internal readonly List<Vector3> lamps = new List<Vector3>();
         internal readonly List<Vector3> puddles = new List<Vector3>();

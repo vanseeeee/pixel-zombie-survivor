@@ -62,8 +62,23 @@ namespace PixelZombieSurvivor.Combat
             Emit(RuntimeSprites.White,p-aim*.48f,new Vector3(Unit()*4-2,2+Unit()),.13f,.052f,Brass,14,angle,true);
         }
 
+        public void Number(Vector3 p,int amount,bool critical)
+        {
+            if(amount<=0 || PlayerPrefs.GetInt("PZS.Digits",1)==0) return;
+            float size=critical?1.6f:1.15f;
+            p+=Vector3.up*.62f;
+            do
+            {
+                Emit(NightBase.Symbol(amount%10),p,Vector3.up*1.35f,size,size,
+                     critical?Brass:Color.white,.61f,0);
+                p.x-=size*.18f;
+                amount/=10;
+            } while(amount>0);
+        }
+
         public void Impact(Vector3 p, bool flesh)
         {
+            if(flesh && PlayerPrefs.GetInt("PZS.Blood",1)==0) return;
             for(int i=0;i<5;i++)
             {
                 float a=Unit()*Mathf.PI*2;

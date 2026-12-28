@@ -9,6 +9,13 @@ namespace PixelZombieSurvivor.Enemies
     public sealed partial class Zombie
     {
         private float emergeAt, nextRaise;
+        public void Push(Vector2 direction,float distance)
+        {
+            if(emergeAt>0 || !GridManager.Instance) return;
+            Vector2 point=body.position+direction.normalized*distance;
+            if(!GridManager.Instance.IsOccupied(GridManager.Instance.WorldToCell(point)))
+                body.MovePosition(GridManager.Instance.ClampToArena(point));
+        }
         private SpriteRenderer warning;
 
         private void SpawnSpecialist()

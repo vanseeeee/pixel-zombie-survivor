@@ -342,6 +342,8 @@ namespace PixelZombieSurvivor.Player
                     Faction.Player,
                     gameObject,
                     weapon.Data.ProjectileColor);
+                if (projectile && UnityEngine.Random.value < weapon.Data.CriticalChance)
+                    projectile.MakeCritical(weapon.Data.CriticalMultiplier);
             }
 
             cameraFollow?.Shake(fireShakeStrength, 0.055f);

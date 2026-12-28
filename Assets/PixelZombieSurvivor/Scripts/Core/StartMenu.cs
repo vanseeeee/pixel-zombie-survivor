@@ -100,6 +100,8 @@ namespace PixelZombieSurvivor.Core
                     AudioListener.volume=volume;
                     GUILayout.Label("Тряска камеры");
                     shake=GUILayout.HorizontalSlider(shake,0,1);
+                    Toggle("PZS.Digits","Цифры урона");
+                    Toggle("PZS.Blood","Кровь");
                     GUILayout.Label("F8  Погода      Esc  Назначение клавиш в игре");
                 }
                 GUILayout.Space(10);
@@ -116,6 +118,13 @@ namespace PixelZombieSurvivor.Core
             }
             GUILayout.EndArea();
             GUI.matrix=prior;
+        }
+
+        private static void Toggle(string key,string label)
+        {
+            bool old=PlayerPrefs.GetInt(key,1)!=0;
+            bool next=GUILayout.Toggle(old,label);
+            if(old!=next) PlayerPrefs.SetInt(key,next?1:0);
         }
 
         private static bool Button(string text) => GUILayout.Button(text,GUILayout.Height(46));

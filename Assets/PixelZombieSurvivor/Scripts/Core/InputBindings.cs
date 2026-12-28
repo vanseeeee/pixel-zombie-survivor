@@ -229,7 +229,8 @@ namespace PixelZombieSurvivor.Core
 
         private static bool IsBindable(KeyCode key)
         {
-            if (key == KeyCode.None)
+            if (key == KeyCode.None || key == KeyCode.Tab || key == KeyCode.F8 || key == KeyCode.F11 ||
+                ((int)key >= (int)KeyCode.Alpha1 && (int)key <= (int)KeyCode.Alpha9))
             {
                 return false;
             }

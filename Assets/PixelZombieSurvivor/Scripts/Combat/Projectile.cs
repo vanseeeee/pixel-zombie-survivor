@@ -38,6 +38,23 @@ namespace PixelZombieSurvivor.Combat
         private bool active;
         private bool despawned;
         private bool launched;
+        private bool critical;
+        public void MakeCritical(float multiplier)
+        {
+            critical=true;
+            damage*=multiplier;
+        }
+
+        private void ReportHit(IDamageable enemy, Vector2 point)
+        {
+            float before = enemy is DamageableBehaviour victim ? victim.CurrentHealth : 0;
+            enemy.TakeDamage(new DamageInfo(damage,point,direction,sourceFaction,source));
+            if(enemy is DamageableBehaviour hit && hit.Faction==Faction.Enemy)
+            {
+                CombatEffects.Instance?.Number(point,Mathf.CeilToInt(before-hit.CurrentHealth),critical);
+                if(hit is Enemies.Zombie zombie && hit.IsAlive) zombie.Push(direction,critical ? .27f:.09f);
+            }
+        }
         private float idleTime;
         private float stallTime;
         private float lastTravelled;
@@ -66,6 +83,7 @@ namespace PixelZombieSurvivor.Combat
             int wallPierceCount = 0)
         {
             direction = launchDirection.sqrMagnitude > 0.0001f ? launchDirection.normalized : Vector2.right;
+            critical=false;
             damage = Mathf.Max(0f, damageAmount);
             speed = Mathf.Max(0.1f, projectileSpeed);
             maxRange = Mathf.Max(0.1f, range);
@@ -219,12 +237,7 @@ namespace PixelZombieSurvivor.Combat
                 }
 
                 CombatEffects.Instance?.Impact(hit.point,damageable.Faction == Faction.Enemy);
-                damageable.TakeDamage(new DamageInfo(
-                    damage,
-                    hit.point,
-                    direction,
-                    sourceFaction,
-                    source));
+                ReportHit(damageable, hit.point);
 
                 body.position = hit.point;
                 Despawn();
@@ -260,12 +273,7 @@ namespace PixelZombieSurvivor.Combat
 
             Vector2 hitPoint = other.ClosestPoint(transform.position);
             CombatEffects.Instance?.Impact(hitPoint,damageable.Faction == Faction.Enemy);
-            damageable.TakeDamage(new DamageInfo(
-                damage,
-                hitPoint,
-                direction,
-                sourceFaction,
-                source));
+            ReportHit(damageable, hitPoint);
 
             Despawn();
         }

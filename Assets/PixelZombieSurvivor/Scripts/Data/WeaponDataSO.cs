@@ -20,6 +20,10 @@ namespace PixelZombieSurvivor.Data
         [SerializeField] private bool ownedByDefault;
 
         [Header("Damage")]
+        [SerializeField, Range(0,1)] private float criticalChance = .08f;
+        [SerializeField, Min(1)] private float criticalMultiplier = 2f;
+        public float CriticalChance => criticalChance;
+        public float CriticalMultiplier => criticalMultiplier;
         [SerializeField, Min(0.1f)] private float damage = 10f;
         [SerializeField, Min(0.1f)] private float fireRate = 4f;
         [SerializeField, Min(1)] private int clipSize = 12;

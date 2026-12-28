@@ -239,6 +239,8 @@ namespace PixelZombieSurvivor.UI
             };
             button.onClick.AddListener(() => ChooseBuff(type));
 
+            var emblem=UIFactory.CreateImage("Emblem",card.transform,NightBase.Symbol(10+(int)type),Color.white);
+            Place(emblem,124,151,32,32);
             Text title = UIFactory.CreateText("Title", card.transform, GetBuffTitle(type), 22, accent, TextAnchor.MiddleCenter);
             UIFactory.Anchor(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(250f, 30f));
 

@@ -472,3 +472,18 @@ for k in range(4):
    line((16,9,21,9),cyan)
   finish()
 atlas.save('Assets/PixelZombieSurvivor/Resources/Mutants.png')
+# 3x5 digit glyphs and unique perk emblems.
+for i,rows in enumerate(['75557','26227','71747','71717','55711','74717','74757','71111','75757','75717']):
+ tile(i*5,128,5,7)
+ for y,row in enumerate(rows):
+  for x in range(3):
+   if int(row)&(4>>x):d.point((x+1,y+1),'white')
+ finish()
+for i in range(30):
+ tile(i*16,144,16,16)
+ plate(0,0,15,15,dark)
+ for j in range(5):
+  if i//6>=j:line((2+2*j,12,2+2*j,13),gold)
+ im.alpha_composite(base.crop((i%6*32,496,i%6*32+32,512)).resize((14,8),Image.Resampling.NEAREST),(1,3))
+ finish()
+atlas.save('Assets/PixelZombieSurvivor/Resources/Mutants.png')
