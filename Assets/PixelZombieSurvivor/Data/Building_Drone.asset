@@ -24,7 +24,7 @@ MonoBehaviour:
   turretDamage: 0
   turretFireRate: 2
   turretRange: 6
-  turretProjectileSpeed: 1
+  turretProjectileSpeed: 5
   turretRotationSpeed: 1
   turretProjectileColor: {r: 1, g: 1, b: 1, a: 1}
   generatorCoinAmount: 1

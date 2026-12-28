@@ -76,6 +76,20 @@ namespace PixelZombieSurvivor.Combat
             } while(amount>0);
         }
 
+        public void Blast(Vector3 p)
+        {
+            Emit(NightBase.Cut(384,208,128,80),p,Vector3.zero,1.3f,1.9f,Brass,.27f,0);
+            for(int i=0;i<14;i++)
+            {
+                float a=i*2.399963f;
+                var dir=new Vector3(Mathf.Cos(a),Mathf.Sin(a));
+                Emit(RuntimeSprites.White,p,dir*(3+Unit()*7),.19f,.065f,Brass,.22f,a*Mathf.Rad2Deg);
+            }
+            Impact(p,false);
+            Malfunction(p,true);
+            AudioService.Instance?.PlayShot(.62f);
+        }
+
         public void Malfunction(Vector3 p,bool smoke)
         {
             Emit(RuntimeSprites.White,p,new Vector3(Unit()*3-1.5f,2),.08f,.04f,Brass,.27f,45);

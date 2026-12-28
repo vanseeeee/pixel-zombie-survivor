@@ -75,6 +75,8 @@ class ProjectChecks(unittest.TestCase):
                 self.assertEqual(len(set(regions(48,320,24,16,8,8))),8)
                 self.assertGreaterEqual(len(set(regions(0,368,48,48,10,30))),18)
                 list(regions(480,368,14,12,2,2))
+                list(regions(240,320,32,16,1,1))
+                self.assertEqual(len(set(regions(272,320,32,24,3,3))),3)
                 for k in range(4):
                     self.assertGreaterEqual(len(set(regions(0,k*32,32,32,16,16))),5)
                 self.assertEqual(len(set(regions(0,128,5,7,10,10))),10)

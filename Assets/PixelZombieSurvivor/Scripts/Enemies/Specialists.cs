@@ -79,7 +79,7 @@ namespace PixelZombieSurvivor.Enemies
         private void Explode()
         {
             var p=transform.position;
-            CombatEffects.Instance?.Shot(p,Vector3.up,1.8f);
+            CombatEffects.Instance?.Blast(p);
             var hit=new DamageInfo(attackDamage,p,Vector2.zero,Faction.Enemy,gameObject);
             if(player && (player.transform.position-p).sqrMagnitude<6.25f) player.TakeDamage(hit);
             for(int i=BuildingBase.Active.Count-1;i>=0;i--)

@@ -91,35 +91,45 @@ namespace PixelZombieSurvivor.Building
                 nextSpark=Time.time+(wear==3 ? .44f : 1.6f);
                 CombatEffects.Instance?.Malfunction(home,wear==3);
             }
-            if(!owner.IsAlive || !owner.Data || Time.time<next) return;
+            if(!owner.IsAlive || !owner.Data || Time.deltaTime<=0) return;
             var data=owner.Data;
             var kind=data.BuildingType;
             if((int)kind<4) return;
             int level=owner.Level;
-            float radius=Range(data,level);
-            next=Time.time+.15f;
             if(kind==BuildingType.Drone)
             {
-                Repair(radius,data.GetRepairPerSecond(level));
+                FlyDrone(data,level);
                 return;
             }
+            if(flying)
+            {
+                FlyRocket();
+                return;
+            }
+            if(Time.time<next) return;
+            float radius=Range(data,level);
+            next=Time.time+.15f;
             var target=EnemyRegistry.FindNearest(home,radius);
             if(!target) return;
             next=Time.time+data.GetTurretShotInterval(level);
             Vector3 aim=(target.transform.position-home).normalized;
-            Vector3 centre=home;
             if(kind==BuildingType.Rocket)
             {
-                centre=target.transform.position;
-                radius=2.4f;
-                CombatEffects.Instance?.Beam(home,centre,Color.yellow,.1f);
+                Launch(target.transform.position,data.TurretProjectileSpeed,data.GetTurretDamage(level));
+                return;
             }
-            if(kind==BuildingType.Mine) radius=3;
+            ApplyArea(kind,home,aim,kind==BuildingType.Mine?3:radius,data.GetTurretDamage(level));
+            if(kind==BuildingType.Mine) owner.Demolish(false);
+        }
+
+        private void ApplyArea(BuildingType kind,Vector3 centre,Vector3 aim,float radius,float amount)
+        {
             if(kind==BuildingType.Rocket || kind==BuildingType.Mine)
-                CombatEffects.Instance?.Shot(centre,aim,1.8f);
+                CombatEffects.Instance?.Blast(centre);
             var active=EnemyRegistry.Active;
             for(int i=active.Count-1;i>=0;i--)
             {
+                if(i>=active.Count) continue;
                 var enemy=active[i];
                 if (!enemy || !enemy.IsAlive) continue;
                 Vector3 p=enemy.transform.position;
@@ -129,25 +139,78 @@ namespace PixelZombieSurvivor.Building
                 if(kind==BuildingType.Flame || kind==BuildingType.Fence || kind==BuildingType.Frost)
                     CombatEffects.Instance?.Beam(home,p,kind==BuildingType.Flame?new Color(1,.32f,.04f):Color.cyan,
                         kind==BuildingType.Flame ? .28f:.05f);
-                enemy.TakeDamage(new DamageInfo(data.GetTurretDamage(level),p,p-home,Faction.Player,gameObject));
+                enemy.TakeDamage(new DamageInfo(amount,p,p-centre,Faction.Player,gameObject));
             }
-            if(kind==BuildingType.Mine) owner.Demolish(false);
         }
 
-        private void Repair(float radius,float rate)
+        private SpriteRenderer aircraft;
+        private BuildingBase patient;
+        private bool flying;
+        private Vector3 landing;
+        private float departure,travel,blastDamage,nextBeam;
+
+        private void PrepareFlight(Sprite sprite)
         {
-            BuildingBase best=null;
-            float lowest=1;
-            foreach(var b in BuildingBase.Active)
+            if(!aircraft)
             {
-                if(!b || b==owner || !b.IsAlive || (b.transform.position-home).sqrMagnitude>radius*radius) continue;
-                float fraction=b.CurrentHealth/b.MaxHealth;
-                if(fraction<lowest) { lowest=fraction; best=b; }
+                aircraft=new GameObject("Airborne").AddComponent<SpriteRenderer>();
+                aircraft.transform.SetParent(transform,false);
+                aircraft.sortingOrder=16;
+                aircraft.transform.position=home;
             }
-            if(!best) return;
-            next=Time.time+.5f;
-            best.Heal(rate*.5f);
-            CombatEffects.Instance?.Beam(home,best.transform.position,Color.green,.055f);
+            aircraft.enabled=true;
+            aircraft.sprite=sprite;
+        }
+
+        private void Launch(Vector3 destination,float speed,float amount)
+        {
+            PrepareFlight(NightBase.Detail(240,320,32,16));
+            flying=true;
+            landing=destination;
+            blastDamage=amount;
+            departure=Time.time;
+            travel=Mathf.Max(.18f,(destination-home).magnitude/Mathf.Max(.1f,speed));
+            FlyRocket();
+        }
+
+        private void FlyRocket()
+        {
+            float t=Mathf.Clamp01((Time.time-departure)/travel);
+            Vector3 arc=Vector3.up*(1.15f*Mathf.Sin(t*Mathf.PI));
+            Vector3 tangent=landing-home+Vector3.up*(1.15f*Mathf.PI*Mathf.Cos(t*Mathf.PI));
+            aircraft.transform.SetPositionAndRotation(Vector3.Lerp(home,landing,t)+arc,
+                Quaternion.Euler(0,0,Mathf.Atan2(tangent.y,tangent.x)*Mathf.Rad2Deg));
+            if(t<1) return;
+            flying=false;
+            aircraft.enabled=false;
+            ApplyArea(BuildingType.Rocket,landing,tangent.normalized,2.4f,blastDamage);
+        }
+
+        private void FlyDrone(BuildingDataSO data,int level)
+        {
+            if(Time.time>=next)
+            {
+                next=Time.time+.25f;
+                float radius=data.GetRepairRadius(level);
+                float lowest=1;
+                patient=null;
+                foreach(var b in BuildingBase.Active)
+                {
+                    if(!b || b==owner || !b.IsAlive || (b.transform.position-home).sqrMagnitude>radius*radius) continue;
+                    float fraction=b.CurrentHealth/b.MaxHealth;
+                    if(fraction<lowest) { lowest=fraction; patient=b; }
+                }
+            }
+            bool working=patient && patient.IsAlive && patient.CurrentHealth<patient.MaxHealth;
+            Vector3 destination=(working ? patient.transform.position : home)+Vector3.up*.92f;
+            PrepareFlight(NightBase.Detail(272+32*((int)(Time.time*27)%3),320,32,24));
+            aircraft.transform.position=Vector3.MoveTowards(aircraft.transform.position,destination,
+                data.TurretProjectileSpeed*Time.deltaTime);
+            if(!working || (destination-aircraft.transform.position).sqrMagnitude>.04f) return;
+            patient.Heal(data.GetRepairPerSecond(level)*Time.deltaTime);
+            if(Time.time<nextBeam) return;
+            nextBeam=Time.time+.11f;
+            CombatEffects.Instance?.Beam(aircraft.transform.position,patient.transform.position,Color.green,.055f);
         }
     }
 }
