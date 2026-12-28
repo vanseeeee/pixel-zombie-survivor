@@ -149,13 +149,31 @@ class ProjectChecks(unittest.TestCase):
         self.assertEqual(len(rarities),30)
         self.assertEqual(set(rarities),set(range(6)))
 
+    def test_butcher(self):
+        path=resources/'Butcher.png'
+        self.assertIn('filterMode: 0',Path(str(path)+'.meta').read_text())
+        with Image.open(path) as sheet:
+            self.assertEqual(sheet.size,(512,512))
+            frames=set()
+            for i in range(16):
+                x,y=i%4*96,i//4*96
+                frame=sheet.crop((x,y,x+96,y+96))
+                left,top,right,bottom=frame.getbbox()
+                self.assertGreater(min(left,top,96-right,96-bottom),0,i)
+                self.assertGreater(bottom-top,70)
+                frames.add(frame.tobytes())
+            self.assertEqual(len(frames),16)
+            for box in [(384,0,512,128),(0,384,256,448)]:
+                self.assertTrue(sheet.crop(box).getbbox())
+
     def test_rebuild(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as work:
             dest=Path(work)/resources
             dest.mkdir(parents=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('art.py')],cwd=work,check=True)
-            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants'})
+            subprocess.run([sys.executable,Path(__file__).resolve().with_name('butcher.py')],cwd=work,check=True)
+            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher'})
             for p in dest.glob('*.png'):
                 self.assertEqual(Image.open(p).tobytes(),Image.open(resources/p.name).tobytes())
 
