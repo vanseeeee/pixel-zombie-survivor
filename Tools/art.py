@@ -499,4 +499,65 @@ for stage in range(3):
   line((8,14,12,11,14,14),gold)
   box((10,13,11,14),lamp)
  finish()
+# Weathered blast panels, looped razor wire, and wet footprints beneath each lamp.
+for k in range(4):
+ tile(96*k,192,96,72)
+ for x in (0,48):
+  plate(x,25,x+47,67,'#343d55','#768399')
+  for j in range(92):
+   a,b=x+r(2,44),r(28,66)
+   box((a,b,a+r(4),b+r(1,4)),rng.choice(['#2b3347','#3d465d','#30374f','#4b5469']))
+  for a in range(x+4,x+46,5):
+   line((a,29,a,29+r(2,19)),(30,39,58,208))
+  plate(x,22,x+47,28,'#505973','#808697')
+  for a in [x,x+44]:
+   plate(a,9,a+4,67,'#293249','#70778a')
+   for b in [24,36,60]:d.point((a+2,b),rim)
+  for a in range(x+3,x+43,9):
+   oval((a,10,a+12,21),None,ink,2)
+   line((a,16,a+4,10,a+8,11),steel)
+   line((a+4,9,a+8,13),rim)
+  line((x,16,x+47,16),ink)
+  if k==1:
+   d.polygon([(x+24+math.cos(i*math.pi/5-1.57)*[14,6][i%2],46+math.sin(i*math.pi/5-1.57)*[14,6][i%2]) for i in range(10)],'#586076')
+  if k==2:
+   line((x+15,24,x+18,36,x+12,42,x+24,47,x+27,62),ink,2)
+   line((x+13,42,x+8,46,x+9,53),ink)
+  for j in range(18):
+   a,b=x+r(2,44),r(58,70)
+   line((a,b,a+r(-4,5),b-r(1,10)),rng.choice([ink,'#4e532c','#313825','#797039']))
+ finish()
+for k in range(4):
+ tile(k*64,264,64,64)
+ for j in range(135):
+  y=r(2,63)
+  x=round(rng.gauss(32,3+y*.1))
+  w=r(1,8)
+  a=int(max(0,1-abs(x-32)/26)*(1-y/70)*r(90,255))
+  line((x-w//2,y,x+w//2,y),(255,r(120,215),r(37,95),a))
+ finish()
+tile(256,264,16,24)
+plate(1,14,14,22,'#461d2b')
+plate(3,3,12,16,'#a31634','#fe6053')
+box((5,5,10,13),'#ff3e32')
+box((6,6,9,10),'#ffebae')
+finish()
+tile(272,264,96,48)
+for j in range(86):
+ x,y=round(rng.gauss(48,17)),round(rng.gauss(24,7))
+ w=r(1,8)
+ oval((x-w,y-w//2,x+w,y+w//2),rng.choice(['#49182b','#32182a','#5a1c2a','#341929']))
+finish()
+tile(368,264,96,48)
+for y in range(48):
+ for x in range(96):
+  t=max(0,1-((x-48)/48)**2-((y-24)/24)**2)
+  d.point((x,y),(4,7,17,int(185*t)))
+finish()
+tile(384,192,128,72)
+for y in range(72):
+ for x in range(128):
+  t=max(0,1-min(x,127-x,(71-y)*1.45,y*1.45)/20)
+  d.point((x,y),(3,7,22,int(132*t*t)))
+finish()
 atlas.save('Assets/PixelZombieSurvivor/Resources/Mutants.png')

@@ -95,6 +95,13 @@ namespace PixelZombieSurvivor.Combat
         public void Impact(Vector3 p, bool flesh)
         {
             if(flesh && PlayerPrefs.GetInt("PZS.Blood",1)==0) return;
+            if(flesh)
+            {
+                float size=.18f+Unit()*.3f;
+                Emit(NightBase.Detail(272,264,96,48),p+Vector3.down*.34f,Vector3.zero,
+                    size,size,new Color(1,1,1,.78f),22,Unit()*48-24);
+                pool[(cursor+pool.Length-1)%pool.Length].view.sortingOrder=-32;
+            }
             for(int i=0;i<5;i++)
             {
                 float a=Unit()*Mathf.PI*2;

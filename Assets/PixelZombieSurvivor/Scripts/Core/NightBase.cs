@@ -17,6 +17,19 @@ namespace PixelZombieSurvivor.Core
         internal readonly List<Vector3> lamps = new List<Vector3>();
         internal readonly List<Vector3> puddles = new List<Vector3>();
 
+        private static readonly Dictionary<RectInt,Sprite> extras=new Dictionary<RectInt,Sprite>();
+        internal static Sprite Detail(int x,int y,int width,int height)
+        {
+            var key=new RectInt(x,y,width,height);
+            if(!extras.TryGetValue(key,out var sprite) || !sprite)
+            {
+                sprite=Sprite.Create(Resources.Load<Texture2D>("Mutants"),new Rect(x,512-y-height,width,height),
+                    Vector2.one*.5f,24,0,SpriteMeshType.FullRect);
+                extras[key]=sprite;
+            }
+            return sprite;
+        }
+
         internal static Sprite Cut(int x, int y, int w, int h)
         {
             if (!sheet) sheet = Resources.Load<Texture2D>("Night");
@@ -88,36 +101,40 @@ namespace PixelZombieSurvivor.Core
                 Put("Tracks",Cut(384,0,128,144),.4f,side*6.8f,-45);
                 for (int i=-4;i<=4;i++)
                 {
+                    if(i==0 && side>0) continue;
                     bool gate = Mathf.Abs(i)==1;
-                    Put("Perimeter",Cut(gate?288:192,144,96,64),i*4,side*10.8f,-25);
+                    int pattern=(i+4+(side>0?1:0))%4;
+                    Put("Perimeter",gate ? Cut(288,144,96,64) : Detail(pattern*96,192,96,72),i*4,side*9.85f,-25);
                 }
                 for (int i=-3;i<=3;i++)
                     Put("Fence",Cut(288,144,96,64),side*19,i*4,-26).transform.rotation=Quaternion.Euler(0,0,90);
-                Put("Barrier",Cut(448,144,64,64),side*1.5f,9.3f,-19).flipX=side>0;
+                Put("Barrier",Cut(448,144,64,64),side*1.48f,8.35f,-19).flipX=side>0;
                 for (int i=0;i<4;i++)
                 {
                     float x=side*(11+i*1.85f);
-                    Put("Sandbags",Cut(192,288,48,48),x,i<2?-9.9f:9.6f,-17);
-                    Put("Supply",Cut(192+48*(i==3?5:i%2+1),288,48,48),x,i<2?10:-10,-18);
+                    Put("Sandbags",Cut(192,288,48,48),x,i<2?-9.4f:8.55f,-17);
+                    Put("Supply",Cut(192+48*(i==3?5:i%2+1),288,48,48),x,i<2?8.6f:-9.55f,-18);
                 }
-                for (int i=0;i<25;i++)
+                for (int i=0;i<14;i++)
                 {
                     float a=random.Next(-178,179)*.1f;
-                    Put("Grass",Cut(384,288,48,48),a,side*random.Next(87,111)*.1f,-15);
+                    Put("Grass",Cut(384,288,48,48),a,side*random.Next(80,94)*.1f,-15);
                 }
                 for (int i=-1;i<=1;i++)
                 {
-                    float x=side*(i==0?17:5);
-                    float y=i*9+1;
+                    float x=side*(i==0?18.1f:4.15f);
+                    float y=i==0?side*3.1f:i>0?8.7f:-8.1f;
                     Put("Floodlight",Cut(336,288,48,48),x,y,-12);
                     lamps.Add(new Vector3(x,y+.3f));
-                    puddles.Add(new Vector3(x-side*.4f,y-2));
+                    puddles.Add(new Vector3(x-side*.18f,y-1.48f));
                 }
                 puddles.Add(new Vector3(side*9,side*4));
             }
             foreach (var p in puddles) Put("Water",Cut(288,208,96,64),p.x,p.y,-40);
-            Put("Checkpoint",Cut(384,144,64,64),-6.7f,9.8f,-18);
-            Put("Wreck",Cut(192,208,96,80),-14,-8,-10);
+            Put("Checkpoint",Cut(384,144,64,64),-5.45f,9.28f,-18);
+            Put("Wreck",Cut(192,208,96,80),-14,-7.7f,-10).transform.localScale=Vector3.one*1.55f;
+            Put("Underbody",Detail(368,264,96,48),-14,-9,-41).transform.localScale=new Vector3(2,.8f,1);
+            Put("Vignette",Detail(384,192,128,72),0,0,22).transform.localScale=new Vector3(7.5f,8,1);
             gameObject.AddComponent<Sector>();
             gameObject.AddComponent<NightWeather>();
             gameObject.AddComponent<Combat.CombatEffects>();

@@ -11,6 +11,8 @@ namespace PixelZombieSurvivor.Core
         private readonly SpriteRenderer[] mist = new SpriteRenderer[12];
         private readonly SpriteRenderer[] rings = new SpriteRenderer[8];
         private SpriteRenderer flash;
+        private readonly SpriteRenderer[] beacons=new SpriteRenderer[4];
+        private readonly Sprite[] shimmer=new Sprite[4];
         private NightBase scene;
         private readonly Color amber = new Color(1,.51f,.11f);
         private readonly Color blue = new Color(.44f,.67f,1);
@@ -25,13 +27,22 @@ namespace PixelZombieSurvivor.Core
             scene=GetComponent<NightBase>();
             enabledEffects=PlayerPrefs.GetInt("PZS.Weather",1)!=0;
             var glow=NightBase.Cut(384,208,128,80);
+            for(int i=0;i<4;i++)
+            {
+                shimmer[i]=NightBase.Detail(i*64,264,64,64);
+                float x=(i%2==0?-1:1)*(i<2?6.25f:18.65f);
+                float y=i<2?10.16f:-5.5f;
+                scene.Put("Beacon",NightBase.Detail(256,264,16,24),x,y,-11);
+                beacons[i]=scene.Put("Beacon light",glow,x,y+.1f,14);
+                beacons[i].transform.localScale=Vector3.one*.64f;
+            }
             for (int i=0;i<lights.Length;i++)
             {
                 Vector3 p=scene.lamps[i];
                 lights[i]=scene.Put("Halo",glow,p.x,p.y,13);
                 p=scene.puddles[i];
-                reflections[i]=scene.Put("Reflection",glow,p.x,p.y,-38);
-                reflections[i].transform.localScale=new Vector3(.3f,.62f,1);
+                reflections[i]=scene.Put("Reflection",shimmer[i%4],p.x,p.y+.25f,-38);
+                reflections[i].transform.localScale=new Vector3(.89f,.92f,1);
             }
             for (int i=0;i<rain.Length;i++)
                 rain[i]=scene.Put("Rain",RuntimeSprites.White,0,0,25);
@@ -73,12 +84,19 @@ namespace PixelZombieSurvivor.Core
             elapsed+=dt;
             float t=elapsed;
             int sector=Sector.Instance.Index;
+            for(int i=0;i<4;i++)
+            {
+                float pulse=.4f+.49f*Mathf.Pow(.5f+.5f*Mathf.Cos(5*t+i%2),3);
+                beacons[i].color=new Color(1,.055f,.036f,pulse);
+            }
             for (int i=0;i<lights.Length;i++)
             {
                 Color c=sector==0 ? amber : Sector.Instance.LightColor;
                 c.a=.48f+.1f*Mathf.Sin(13*t+i)+.06f*Mathf.Sin(33*t+i*3);
                 lights[i].color=c;
-                reflections[i].color=c;
+                int index=enabledEffects ? ((int)(t*6)+i)%4 : i%4;
+                if(reflections[i].sprite!=shimmer[index]) reflections[i].sprite=shimmer[index];
+                reflections[i].color=new Color(1,1,1,c.a+.38f);
             }
             if (!enabledEffects) return;
             intensity=.66f+.3f*Mathf.Sin(.19f*t);
@@ -103,10 +121,10 @@ namespace PixelZombieSurvivor.Core
                 }
                 if (sector==3) y=12-24*Mathf.Repeat(i*.618034f+t*.24f,1);
                 if (sector==1 || sector==5) y=-y;
-                drop.transform.SetPositionAndRotation(new Vector3(x,y),Quaternion.Euler(0,0,hit?0:-14));
-                drop.transform.localScale=sector!=0 ? new Vector3(.075f,.07f,1) : hit ? new Vector3(.21f,.043f,1) : new Vector3(.038f,.21f+.07f*(i%5),1);
+                drop.transform.SetPositionAndRotation(new Vector3(x,y),Quaternion.Euler(0,0,hit?0:-17));
+                drop.transform.localScale=sector!=0 ? new Vector3(.075f,.07f,1) : hit ? new Vector3(.21f,.043f,1) : new Vector3(.038f,.38f+.105f*(i%5),1);
                 Color c=sector==0 ? blue : Sector.Instance.LightColor;
-                c.a=intensity*(.14f+.065f*(i%6));
+                c.a=intensity*(.21f+.075f*(i%6));
                 drop.color=c;
                 drop.enabled=sector==0 || sector==3 || (i<45 && sector!=2);
             }
