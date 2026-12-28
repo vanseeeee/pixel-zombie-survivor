@@ -120,6 +120,7 @@ namespace PixelZombieSurvivor.Waves
             IsWaveActive = false;
             AwaitingStart = false;
             startRequested = false;
+            waitingForBoss=false;
             pendingZombies = 0;
             SecondsUntilNextWave = 0f;
             RaiseCountsChanged();
@@ -161,6 +162,7 @@ namespace PixelZombieSurvivor.Waves
                 return true;
             }
 
+            waitingForBoss=false;
             pendingZombies = 0;
             SecondsUntilNextWave = 0f;
 
@@ -284,12 +286,9 @@ namespace PixelZombieSurvivor.Waves
             aliveZombies.Clear();
             RaiseCountsChanged();
 
-            if (isBossWave)
-            {
-                SpawnBoss(waveNumber);
-            }
-
-            while (pendingZombies > 0 || aliveZombies.Count > 0 || BossActive)
+            waitingForBoss=isBossWave;
+            float retryAt=0;
+            while (waitingForBoss || pendingZombies > 0 || aliveZombies.Count > 0 || BossActive)
             {
                 if (GameManager.Instance != null && GameManager.Instance.State == GameState.GameOver)
                 {
@@ -302,6 +301,12 @@ namespace PixelZombieSurvivor.Waves
                     continue;
                 }
 
+                if(waitingForBoss && Time.time>=retryAt)
+                {
+                    SpawnBoss(waveNumber);
+                    waitingForBoss=!BossActive;
+                    retryAt=Time.time+.75f;
+                }
                 if (pendingZombies > 0 && aliveZombies.Count < maxAlive)
                 {
                     SpawnZombie(waveNumber);
@@ -320,6 +325,7 @@ namespace PixelZombieSurvivor.Waves
             }
         }
 
+        private bool waitingForBoss;
         private int summonsLeft;
         private int revivals;
         private readonly Stack<Vector3> fallen = new Stack<Vector3>();
@@ -334,7 +340,7 @@ namespace PixelZombieSurvivor.Waves
         private void SpawnBoss(int waveNumber)
         {
             summonsLeft = 24;
-            if (!SpawnSearch.FindSpace(GetSpawnPosition(), 1.5f, out var position)) return;
+            if (!SpawnSearch.FindSpace(GetSpawnPosition(), .86f, out var position)) return;
 
             // The boss has hand-authored HP; scaling it by the endless wave
             // multiplier would turn the fight into a bullet sponge.

@@ -108,7 +108,7 @@ namespace PixelZombieSurvivor.Core
                 }
                 for (int i=-3;i<=3;i++)
                     Put("Fence",Cut(288,144,96,64),side*19,i*4,-26).transform.rotation=Quaternion.Euler(0,0,90);
-                Put("Barrier",Cut(448,144,64,64),side*1.48f,8.35f,-19).flipX=side>0;
+                Put("Barrier",Cut(448,144,64,64),side*1.48f,8.35f,-9).flipX=side>0;
                 for (int i=0;i<4;i++)
                 {
                     float x=side*(11+i*1.85f);
@@ -118,20 +118,21 @@ namespace PixelZombieSurvivor.Core
                 for (int i=0;i<14;i++)
                 {
                     float a=random.Next(-178,179)*.1f;
+                    if(side>0 && Mathf.Abs(a)<6.8f) continue;
                     Put("Grass",Cut(384,288,48,48),a,side*random.Next(80,94)*.1f,-15);
                 }
                 for (int i=-1;i<=1;i++)
                 {
                     float x=side*(i==0?18.1f:4.15f);
                     float y=i==0?side*3.1f:i>0?8.7f:-8.1f;
-                    Put("Floodlight",Cut(336,288,48,48),x,y,-12);
+                    Put("Floodlight",Cut(336,288,48,48),x,y,-8);
                     lamps.Add(new Vector3(x,y+.3f));
-                    puddles.Add(new Vector3(x-side*.18f,y-1.48f));
+                    puddles.Add(new Vector3(x-side*.18f,y-1.78f));
                 }
                 puddles.Add(new Vector3(side*9,side*4));
             }
             foreach (var p in puddles) Put("Water",Cut(288,208,96,64),p.x,p.y,-40);
-            Put("Checkpoint",Cut(384,144,64,64),-5.45f,9.28f,-18);
+            Put("Checkpoint",Cut(384,144,64,64),-5.62f,9.12f,-18);
             Put("Wreck",Cut(192,208,96,80),-14,-7.7f,-10).transform.localScale=Vector3.one*1.55f;
             Put("Underbody",Detail(368,264,96,48),-14,-9,-41).transform.localScale=new Vector3(2,.8f,1);
             Put("Vignette",Detail(384,192,128,72),0,0,22).transform.localScale=new Vector3(7.5f,8,1);

@@ -36,8 +36,8 @@ namespace PixelZombieSurvivor.Core
             for(int i=0;i<4;i++)
             {
                 shimmer[i]=NightBase.Detail(i*64,264,64,64);
-                float x=(i%2==0?-1:1)*(i<2?6.25f:18.65f);
-                float y=i<2?10.16f:-5.5f;
+                float x=(i%2==0?-1:1)*(i<2?7.34f:18.65f);
+                float y=i<2?10.4f:-5.5f;
                 scene.Put("Beacon",NightBase.Detail(256,264,16,24),x,y,-11);
                 beacons[i]=scene.Put("Beacon light",glow,x,y+.1f,14);
                 beacons[i].transform.localScale=Vector3.one*.64f;
@@ -47,8 +47,8 @@ namespace PixelZombieSurvivor.Core
                 Vector3 p=scene.lamps[i];
                 lights[i]=scene.Put("Halo",glow,p.x,p.y,13);
                 p=scene.puddles[i];
-                reflections[i]=scene.Put("Reflection",shimmer[i%4],p.x,p.y+.25f,-38);
-                reflections[i].transform.localScale=new Vector3(.89f,.92f,1);
+                reflections[i]=scene.Put("Reflection",shimmer[i%4],p.x,p.y+.25f,-7);
+                reflections[i].transform.localScale=new Vector3(1.02f,1.08f,1);
             }
             for (int i=0;i<rain.Length;i++)
                 rain[i]=scene.Put("Rain",RuntimeSprites.White,0,0,25);
@@ -98,7 +98,7 @@ namespace PixelZombieSurvivor.Core
             for (int i=0;i<lights.Length;i++)
             {
                 Color c=sector==0 ? amber : Sector.Instance.LightColor;
-                c.a=.48f+.1f*Mathf.Sin(13*t+i)+.06f*Mathf.Sin(33*t+i*3);
+                c.a=.62f+.1f*Mathf.Sin(13*t+i)+.06f*Mathf.Sin(33*t+i*3);
                 if(!FullLighting) c.a=.32f;
                 lights[i].color=c;
                 reflections[i].enabled=FullLighting;

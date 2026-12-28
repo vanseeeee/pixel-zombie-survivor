@@ -17,7 +17,7 @@ namespace PixelZombieSurvivor.Waves
                 position = grid.ClampToArena(requested + delta, radius);
                 if (grid.ClearAt(position,radius)) return true;
             }
-            return false;
+            return grid.FindClearCell(requested,radius,out position);
         }
     }
 }

@@ -46,6 +46,23 @@ namespace PixelZombieSurvivor.Building
             approach.Invalidate();
         }
 
+        internal bool FindClearCell(Vector2 requested,float radius,out Vector3 position)
+        {
+            position=Vector3.zero;
+            float best=float.PositiveInfinity;
+            for(int x=fullMinCell.x;x<=fullMaxCell.x;x++)
+            for(int y=fullMinCell.y;y<=fullMaxCell.y;y++)
+            {
+                var point=CellToWorld(new Vector2Int(x,y));
+                if(ClampToArena(point,radius)!=point) continue;
+                float squared=((Vector2)point-requested).sqrMagnitude;
+                if(squared>=best || !ClearAt(point,radius)) continue;
+                position=point;
+                best=squared;
+            }
+            return !float.IsPositiveInfinity(best);
+        }
+
         internal bool ClearAt(Vector2 position,float radius)
         {
             var min=WorldToCell(position-Vector2.one*radius);

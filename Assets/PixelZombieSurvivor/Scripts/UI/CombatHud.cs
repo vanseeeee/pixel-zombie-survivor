@@ -92,8 +92,8 @@ namespace PixelZombieSurvivor.UI
             skull=Icon(panel,3,96,42,26);
             remainingText=UIFactory.CreateText("Remaining",panel.transform,"",18,UiTheme.Text,TextAnchor.MiddleCenter);
             Place(remainingText,10,39,296,32);
-            Style(waveTitle,26);
-            Style(remainingText,20);
+            Style(waveTitle,30);
+            Style(remainingText,23);
         }
 
         private void BuildCoinPanel()
@@ -104,7 +104,7 @@ namespace PixelZombieSurvivor.UI
             rotatingCoin.rectTransform.anchoredPosition=new Vector2(29,-27);
             coinsText=UIFactory.CreateText("Balance",panel.transform,"",24,UiTheme.Text,TextAnchor.MiddleRight);
             Place(coinsText,48,6,126,42);
-            Style(coinsText,26);
+            Style(coinsText,28);
         }
 
         private void BuildWeaponPanel()
