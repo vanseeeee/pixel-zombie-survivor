@@ -83,6 +83,34 @@ class ProjectChecks(unittest.TestCase):
                 self.assertEqual(len(set(regions(0,0,24,24,16,55))),55)
                 self.assertEqual(len(set(regions(0,96,32,24,5,5))),5)
 
+    def test_routes(self):
+        import json
+        sectors=json.loads((resources/'SectorLayouts.json').read_text())['sectors']
+        self.assertEqual(len(sectors),6)
+        arena={(x,y) for x in range(-19,19) for y in range(-11,11)}
+        layouts=set()
+        for sector in sectors:
+            coords=sector['centers']
+            self.assertEqual(len(coords)%2,0)
+            blocked=set()
+            for x,y in zip(coords[::2],coords[1::2]):
+                for i in [x-1,x]:
+                    for j in [y-1,y]:
+                        self.assertIn((i,j),arena)
+                        self.assertNotIn((i,j),blocked)
+                        self.assertFalse(-2<=i<=1 and -2<=j<=1)
+                        blocked.add((i,j))
+            layouts.add(frozenset(blocked))
+            remaining=arena-blocked
+            pending=[(0,0)]
+            while pending:
+                x,y=pending.pop()
+                if (x,y) not in remaining: continue
+                remaining.remove((x,y))
+                pending.extend([(x-1,y),(x+1,y),(x,y-1),(x,y+1)])
+            self.assertFalse(remaining,sector['name'])
+        self.assertEqual(len(layouts),6)
+
     def test_sectors(self):
         image=Image.open(resources/'Defence.png')
         def check_distinct(rects):

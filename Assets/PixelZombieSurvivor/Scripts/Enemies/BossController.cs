@@ -239,6 +239,17 @@ namespace PixelZombieSurvivor.Enemies
 
             Vector2 current = body.position;
             Vector2 destination = targetTransform.position;
+            if(Sector.Instance && !(target is SectorCover))
+            {
+                var block=Sector.Instance.Obstruction(Vector2.MoveTowards(current,destination,.28f),.82f);
+                if(block)
+                {
+                    target=block;
+                    targetTransform=block.transform;
+                    nextRetargetTime=Time.time+meleeCooldown;
+                    return;
+                }
+            }
             Vector2 next = Vector2.MoveTowards(current, destination, moveSpeed * Time.fixedDeltaTime);
             GridManager grid = GridManager.Instance;
             if (grid != null)
@@ -300,6 +311,8 @@ namespace PixelZombieSurvivor.Enemies
             nextMeleeTime = Time.time + meleeCooldown / PhaseSpeed();
             float damage = meleeDamage * damageMultiplier;
             Vector2 center = transform.position;
+            if(target is SectorCover block && block)
+                block.TakeDamage(new DamageInfo(damage*4,center,Vector2.zero,Faction.Enemy,gameObject));
 
             if (player != null && player.IsAlive &&
                 ((Vector2)player.transform.position - center).sqrMagnitude <= meleeRadius * meleeRadius)

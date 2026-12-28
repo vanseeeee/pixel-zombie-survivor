@@ -210,7 +210,7 @@ namespace PixelZombieSurvivor.Enemies
             }
 
             float distance = Vector2.Distance(transform.position, targetTransform.position);
-            float range = target is BuildingBase
+            float range = target is SectorCover ? Mathf.Max(data.AttackRange,2.4f) : target is BuildingBase
                 ? Mathf.Max(data.AttackRange,.55f+.4f*data.Scale) : data.AttackRange;
             if (distance <= range)
             {
@@ -242,9 +242,20 @@ namespace PixelZombieSurvivor.Enemies
             Vector2 current = body.position;
             Vector2 destination = targetTransform.position;
             GridManager grid = GridManager.Instance;
-            if (grid && player && targetTransform == player.transform &&
-                grid.TryPlayerApproach(current,destination,out Vector2 waypoint))
+            bool routed=grid && player && targetTransform==player.transform;
+            if(routed && grid.TryPlayerApproach(current,destination,out Vector2 waypoint))
                 destination=waypoint;
+            else if(Sector.Instance && !(target is SectorCover))
+            {
+                var block=Sector.Instance.Obstruction(Vector2.MoveTowards(current,destination,.24f),.42f*data.Scale);
+                if(block)
+                {
+                    target=block;
+                    targetTransform=block.transform;
+                    nextRetargetTime=Time.time+.75f;
+                    return;
+                }
+            }
             float stride = moveSpeed * Time.fixedDeltaTime * (Time.time < chilledUntil ? .45f : 1f);
             Vector2 push = EnemyRegistry.Separation(this,current,.86f*data.Scale);
             Vector2 step = Vector2.ClampMagnitude(destination-current,stride);

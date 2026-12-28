@@ -197,7 +197,7 @@ namespace PixelZombieSurvivor.Core
         {
             if(resume!=null)
             {
-                yield return Sector.Instance.Load(resume.sector);
+                yield return Sector.Instance.Load(resume.sector,resume.cover);
                 resume.Apply(game);
                 lastKills=resume.kills;
             }

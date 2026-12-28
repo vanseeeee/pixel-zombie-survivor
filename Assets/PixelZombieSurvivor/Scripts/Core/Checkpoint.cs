@@ -18,6 +18,7 @@ namespace PixelZombieSurvivor.Core
         public float hp,maximum,shield;
         public Vector3 location;
         public int[] ranks;
+        public float[] cover;
         public BuffType[] choices;
         public List<Gun> guns=new List<Gun>();
         public List<Structure> buildings=new List<Structure>();
@@ -56,6 +57,8 @@ namespace PixelZombieSurvivor.Core
                ranks==null || ranks.Length!=30 || choices==null || (choices.Length!=0 && choices.Length!=3) ||
                guns==null || guns.Count==0 || guns[0].id!=db.StartingWeapon.name ||
                equipped<0 || equipped>=guns.Count || buildings==null) return false;
+            if(cover!=null)
+                foreach(float hpLeft in cover) if(!(hpLeft>=0 && hpLeft<=180)) return false;
             var picked=new HashSet<BuffType>();
             foreach(var c in choices) if((uint)c>=30 || !picked.Add(c)) return false;
             foreach(int rank in ranks) if(rank<0 || rank>wave/3) return false;
@@ -92,7 +95,7 @@ namespace PixelZombieSurvivor.Core
                 kills=game.WaveManager.TotalKills,money=CurrencyManager.Instance.Balance,
                 equipped=inventory.CurrentIndex,endless=endless,expanded=GridManager.Instance.IsExpanded,
                 hp=p.CurrentHealth,maximum=p.MaxHealth,shield=p.Shield,location=p.transform.position,
-                ranks=perks.Ranks,choices=new List<BuffType>(perks.Choices).ToArray()
+                cover=Sector.Instance.SaveCover(),ranks=perks.Ranks,choices=new List<BuffType>(perks.Choices).ToArray()
             };
             foreach(var gun in inventory.OwnedWeapons)
                 save.guns.Add(new Gun{id=gun.Data.name,clip=gun.Clip,reserve=gun.Reserve});
@@ -129,6 +132,8 @@ namespace PixelZombieSurvivor.Core
             var db=GameDatabaseSO.Load();
             var player=game.Player;
             game.WaveManager.RestoreProgress(wave,kills);
+            // Preserve older v2 saves that predate neutral obstacles.
+            Sector.Instance.ClearFor(location,.45f);
             player.GetComponent<Rigidbody2D>().position=location;
             player.transform.position=location;
             player.RestoreVitals(maximum,hp);
@@ -146,6 +151,7 @@ namespace PixelZombieSurvivor.Core
             grid.SetExpanded(expanded);
             foreach(var b in buildings)
             {
+                Sector.Instance.ClearFor(grid.CellToWorld(b.cell),.49f);
                 var data=Lookup(db.Buildings,b.id);
                 var instance=UnityEngine.Object.Instantiate(data.Prefab,grid.CellToWorld(b.cell),Quaternion.identity);
                 var building=instance.GetComponent<BuildingBase>();

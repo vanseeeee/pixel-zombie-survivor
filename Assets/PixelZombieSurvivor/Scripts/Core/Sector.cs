@@ -17,7 +17,63 @@ namespace PixelZombieSurvivor.Core
         private readonly List<Sprite> originalProps=new List<Sprite>();
         private readonly List<SpriteRenderer> props=new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> hazards=new List<SpriteRenderer>();
+        [System.Serializable] private class Layout { public string name; public int[] centers; }
+        [System.Serializable] private class Config { public Layout[] sectors; }
+        private readonly List<SpriteRenderer> baseProps=new List<SpriteRenderer>();
+        private Config config;
+        private SectorCover[] cover=System.Array.Empty<SectorCover>();
         private NightBase scene;
+
+        internal float[] SaveCover()
+        {
+            var hp=new float[cover.Length];
+            for(int i=0;i<hp.Length;i++) hp[i]=cover[i] && cover[i].IsAlive ? cover[i].CurrentHealth : 0;
+            return hp;
+        }
+
+        internal void ClearFor(Vector2 position,float radius)
+        {
+            foreach(var item in cover)
+            {
+                if(!item) continue;
+                Vector2 delta=position-(Vector2)item.transform.position;
+                if(Mathf.Abs(delta.x)<1+radius && Mathf.Abs(delta.y)<1+radius) item.Remove();
+            }
+        }
+
+        internal SectorCover Obstruction(Vector2 position,float radius)
+        {
+            foreach(var item in cover)
+            {
+                if(!item || !item.IsAlive) continue;
+                Vector2 delta=position-(Vector2)item.transform.position;
+                if(Mathf.Abs(delta.x)<1+radius && Mathf.Abs(delta.y)<1+radius) return item;
+            }
+            return null;
+        }
+
+        private void CreateCover(int index,float[] saved)
+        {
+            foreach(var block in cover) if(block) block.Remove();
+            int[] coords=config.sectors[index].centers;
+            cover=new SectorCover[coords.Length/2];
+            for(int i=0;i<cover.Length;i++)
+            {
+                bool restored=saved!=null && saved.Length==cover.Length;
+                if(restored && saved[i]<=0) continue;
+                var center=new Vector2Int(coords[i*2],coords[i*2+1]);
+                var root=new GameObject("Cover "+i);
+                root.transform.SetParent(transform,false);
+                root.transform.position=new Vector3(center.x,center.y);
+                var view=scene.Put("Cover art",Region(384,128+(index-1)*48,64,48),center.x,center.y,3);
+                view.transform.SetParent(root.transform,true);
+                view.transform.localScale=new Vector3(.75f,1,1);
+                var block=root.AddComponent<SectorCover>();
+                block.Place(center,index==3?90:180);
+                if(restored) block.RestoreVitals(block.MaxHealth,saved[i]);
+                cover[i]=block;
+            }
+        }
         private float tick;
         public int Index { get; private set; }
         public Color LightColor => Tint[Index];
@@ -37,19 +93,27 @@ namespace PixelZombieSurvivor.Core
         private void Start()
         {
             scene=GetComponent<NightBase>();
+            config=JsonUtility.FromJson<Config>(Resources.Load<TextAsset>("SectorLayouts").text);
             foreach(var renderer in GetComponentsInChildren<SpriteRenderer>())
             {
                 switch(renderer.name)
                 {
+                    case "Barrier": case "Sandbags": case "Supply": case "Wreck":
+                    case "Underbody": case "Checkpoint": case "Lane": case "Grass": case "Tracks":
+                        baseProps.Add(renderer); break;
                     case "Asphalt": floor.Add(renderer); original.Add(renderer.sprite); break;
                     case "Perimeter": props.Add(renderer); originalProps.Add(renderer.sprite); break;
                 }
             }
         }
 
-        public IEnumerator Load(int index)
+        public IEnumerator Load(int index,float[] saved=null)
         {
+            if(config.sectors[index].name!=Names[index])
+                throw new System.InvalidOperationException("Sector layout order mismatch");
             Index=index;
+            CreateCover(index,saved);
+            foreach(var item in baseProps) item.enabled=index==0;
             AudioService.Instance?.EnterSector(index);
             for(int i=0;i<floor.Count;i++)
             {
@@ -65,6 +129,11 @@ namespace PixelZombieSurvivor.Core
             {
                 float angle=i*2*Mathf.PI/(index+3)+index;
                 Vector3 p=new Vector3(Mathf.Cos(angle)*10,Mathf.Sin(angle)*6);
+                for(int attempt=0;attempt<16 && Obstruction(p,.8f);attempt++)
+                {
+                    angle+=.31f;
+                    p=new Vector3(Mathf.Cos(angle)*10,Mathf.Sin(angle)*6);
+                }
                 var h=scene.Put("Hazard",NightBase.Cut(288,208,96,64),p.x,p.y,-34);
                 h.color=Tint[index]*2;
                 hazards.Add(h);

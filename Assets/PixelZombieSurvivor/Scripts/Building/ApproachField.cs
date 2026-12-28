@@ -41,7 +41,7 @@ namespace PixelZombieSurvivor.Building
         public bool TryStep(GridManager grid, Vector2 origin, Vector2 target, out Vector2 waypoint)
         {
             waypoint = target;
-            if (grid.Occupied.Count == 0) return true;
+            if (!grid.HasObstacles) return true;
             var destination = grid.WorldToCell(target);
             if (dirty || destination != goal) Rebuild(grid,destination);
             var cell = grid.WorldToCell(origin);

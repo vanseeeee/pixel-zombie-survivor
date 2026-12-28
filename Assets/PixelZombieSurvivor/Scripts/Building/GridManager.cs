@@ -32,6 +32,30 @@ namespace PixelZombieSurvivor.Building
         [SerializeField] private int gridSortingOrder = 1;
 
         private readonly Dictionary<Vector2Int, BuildingBase> occupied = new Dictionary<Vector2Int, BuildingBase>();
+        private readonly HashSet<Vector2Int> terrain=new HashSet<Vector2Int>();
+        internal bool HasObstacles => terrain.Count>0 || occupied.Count>0;
+        internal void SetCover(Vector2Int center,bool present)
+        {
+            for(int x=-1;x<=0;x++)
+            for(int y=-1;y<=0;y++)
+            {
+                var cell=center+new Vector2Int(x,y);
+                if(present) terrain.Add(cell);
+                else terrain.Remove(cell);
+            }
+            approach.Invalidate();
+        }
+
+        internal bool ClearAt(Vector2 position,float radius)
+        {
+            var min=WorldToCell(position-Vector2.one*radius);
+            var max=WorldToCell(position+Vector2.one*radius);
+            for(int x=min.x;x<=max.x;x++)
+            for(int y=min.y;y<=max.y;y++)
+                if(IsOccupied(new Vector2Int(x,y))) return false;
+            return true;
+        }
+
         private readonly ApproachField approach = new ApproachField();
         public bool TryPlayerApproach(Vector2 origin,Vector2 player,out Vector2 waypoint)
             => approach.TryStep(this,origin,player,out waypoint);
@@ -113,6 +137,7 @@ namespace PixelZombieSurvivor.Building
 
         public bool IsOccupied(Vector2Int cell)
         {
+            if(terrain.Contains(cell)) return true;
             BuildingBase building;
             if (!occupied.TryGetValue(cell, out building))
             {

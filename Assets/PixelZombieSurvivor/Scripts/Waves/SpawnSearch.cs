@@ -15,19 +15,7 @@ namespace PixelZombieSurvivor.Waves
                 float angle = i * 2.399963f;
                 Vector3 delta = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * Mathf.Sqrt(i);
                 position = grid.ClampToArena(requested + delta, radius);
-                bool clear = true;
-                foreach (var entry in grid.Occupied)
-                {
-                    if (entry.Value == null) continue;
-                    Vector3 d = position - grid.CellToWorld(entry.Key);
-                    float limit = grid.CellSize * .5f + radius;
-                    if (Mathf.Abs(d.x) < limit && Mathf.Abs(d.y) < limit)
-                    {
-                        clear = false;
-                        break;
-                    }
-                }
-                if (clear) return true;
+                if (grid.ClearAt(position,radius)) return true;
             }
             return false;
         }
