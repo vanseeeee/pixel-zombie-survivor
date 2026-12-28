@@ -35,6 +35,13 @@ namespace PixelZombieSurvivor.Editor
         [MenuItem("Tools/Pixel Zombie Survivor/Build Demo Project", priority = 10)]
         public static void BuildAll()
         {
+            // The bootstrapper owns only a completely empty output set.
+            if (System.IO.File.Exists(ScenePath) || System.IO.File.Exists(DatabasePath) ||
+                HasAssets(PrefabFolder, "*.prefab") || HasAssets(DataFolder, "*.asset"))
+            {
+                Debug.LogWarning("Существующие сцены, данные и префабы сохранены. Генерация отменена.");
+                return;
+            }
             EnsureFolders();
 
             Dictionary<string, Sprite> sprites = PixelArtGenerator.GenerateAll();
@@ -124,6 +131,9 @@ namespace PixelZombieSurvivor.Editor
                 EditorSceneManager.OpenScene(ScenePath);
             }
         }
+
+        private static bool HasAssets(string folder, string pattern) =>
+            System.IO.Directory.Exists(folder) && System.IO.Directory.GetFiles(folder, pattern).Length > 0;
 
         private static void EnsureFolders()
         {
@@ -840,7 +850,6 @@ namespace PixelZombieSurvivor.Editor
 
         private static T CreateAsset<T>(string path) where T : ScriptableObject
         {
-            AssetDatabase.DeleteAsset(path);
             T asset = ScriptableObject.CreateInstance<T>();
             AssetDatabase.CreateAsset(asset, path);
             return asset;

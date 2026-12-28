@@ -871,6 +871,11 @@ namespace PixelZombieSurvivor.Editor
 
             string assetPath = $"{ArtFolder}/{name}.png";
             string absolutePath = Path.GetFullPath(assetPath);
+            if (File.Exists(absolutePath))
+            {
+                Object.DestroyImmediate(texture);
+                return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+            }
             File.WriteAllBytes(absolutePath, texture.EncodeToPNG());
             Object.DestroyImmediate(texture);
 
