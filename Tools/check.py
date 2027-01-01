@@ -157,6 +157,22 @@ class ProjectChecks(unittest.TestCase):
         self.assertAlmostEqual(values[0],3150)
         self.assertTrue(all(a<b for a,b in zip(values,values[1:])))
 
+    def test_commanders(self):
+        path=resources/'Commanders.png'
+        self.assertIn('filterMode: 0',Path(str(path)+'.meta').read_text())
+        with Image.open(path) as sheet:
+            self.assertEqual(sheet.size,(1024,512))
+            seen=set()
+            for row in range(5):
+                for frame in range(8):
+                    x,y=frame*96,row*96
+                    tile=sheet.crop((x,y,x+96,y+96))
+                    left,top,right,bottom=tile.getbbox()
+                    self.assertGreater(min(left,top,96-right,96-bottom),0,(row,frame))
+                    self.assertGreater(bottom-top,60)
+                    self.assertNotIn(tile.tobytes(),seen,(row,frame))
+                    seen.add(tile.tobytes())
+
     def test_butcher(self):
         path=resources/'Butcher.png'
         self.assertIn('filterMode: 0',Path(str(path)+'.meta').read_text())
@@ -181,7 +197,8 @@ class ProjectChecks(unittest.TestCase):
             dest.mkdir(parents=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('art.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('butcher.py')],cwd=work,check=True)
-            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher'})
+            subprocess.run([sys.executable,Path(__file__).resolve().with_name('commanders.py')],cwd=work,check=True)
+            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders'})
             for p in dest.glob('*.png'):
                 self.assertEqual(Image.open(p).tobytes(),Image.open(resources/p.name).tobytes())
 
