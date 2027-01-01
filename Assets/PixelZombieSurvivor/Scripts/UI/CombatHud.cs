@@ -7,6 +7,8 @@ namespace PixelZombieSurvivor.UI
     public sealed partial class HudController
     {
         private RectTransform status;
+        private Image reloadFill;
+        private GameObject reloadTrack;
         private Font combatFont;
         private Sprite panelSkin;
         private readonly Image[] perkIcons=new Image[30];
@@ -130,15 +132,19 @@ namespace PixelZombieSurvivor.UI
             status=panel.rectTransform;
             status.sizeDelta=new Vector2(72,12);
             dashFill=Meter(panel,0,0,72,12,UiTheme.Gold);
+            reloadFill=Meter(panel,0,12,72,9,ShieldColor);
+            reloadTrack=reloadFill.transform.parent.gameObject;
+            reloadTrack.SetActive(false);
         }
 
         private void RefreshDash()
         {
             if (!status || !hudCamera || !player || !weapons) return;
             status.position=hudCamera.WorldToScreenPoint(player.transform.position+Vector3.down*1.09f);
-            dashFill.fillAmount=weapons.IsReloading ? weapons.ReloadProgress :
-                playerController ? playerController.DashReady01 : 1;
-            dashFill.color=weapons.IsReloading ? ShieldColor : UiTheme.Gold;
+            dashFill.fillAmount=playerController ? playerController.DashReady01 : 1;
+            dashFill.color=playerController && playerController.IsSlowed ? Color.cyan : UiTheme.Gold;
+            if(reloadTrack.activeSelf!=weapons.IsReloading) reloadTrack.SetActive(weapons.IsReloading);
+            if(weapons.IsReloading) reloadFill.fillAmount=weapons.ReloadProgress;
             rotatingCoin.rectTransform.localScale=new Vector3(.25f+.75f*Mathf.Abs(Mathf.Cos(Time.time*2)),1,1);
         }
     }

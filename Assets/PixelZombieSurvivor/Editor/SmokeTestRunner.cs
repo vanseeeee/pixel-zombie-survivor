@@ -731,11 +731,20 @@ namespace PixelZombieSurvivor.Editor
                 BindingFlags.Instance | BindingFlags.NonPublic);
             Check(dash != null, "PlayerController.TryDash exists");
             dash?.Invoke(controller, null);
-            Check(controller.DashReady01 < 0.5f, "Dash goes on cooldown after use");
+            Check(controller.IsDashing && Mathf.Approximately(controller.DashReady01,0f),
+                "Dash starts at zero cooldown progress");
+            float before=manager.Player.CurrentHealth+manager.Player.Shield;
+            manager.Player.TakeDamage(new DamageInfo(12,controller.transform.position,Vector2.right,Faction.Enemy,null));
+            Check(Mathf.Approximately(before,manager.Player.CurrentHealth+manager.Player.Shield),
+                "Dash prevents health and shield damage");
+            controller.Freeze(3);
+            Check(!controller.IsSlowed,"No slow while dashing");
         }
 
         private static void CheckUpgrades()
         {
+            var movement=GameManager.Instance.Player.GetComponent<PlayerController>();
+            Check(!movement.IsDashing && !movement.IsSlowed,"Ice crossed during dash leaves no slow");
             PlayerBuffs buffs = GameManager.Instance.Player.GetComponent<PlayerBuffs>();
             Check(buffs != null, "PlayerBuffs exists for the upgrade test");
             if (buffs == null)

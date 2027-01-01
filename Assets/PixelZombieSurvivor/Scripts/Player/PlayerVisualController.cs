@@ -1,4 +1,5 @@
 using PixelZombieSurvivor.Core;
+using PixelZombieSurvivor.Combat;
 using UnityEngine;
 
 namespace PixelZombieSurvivor.Player
@@ -25,7 +26,7 @@ namespace PixelZombieSurvivor.Player
         private PlayerHealth health;
         private SpriteRenderer soldier;
         private Sprite[] runFrames, dashFrames;
-        private float fellAt=-1;
+        private float fellAt=-1, nextTrace;
 
         private static Sprite[] Frames(int first,int count)
         {
@@ -83,6 +84,11 @@ namespace PixelZombieSurvivor.Player
             else animator.Configure(idleFrames,idleFps,true);
 
             animator.RestoreFrame();
+            if(movement.IsDashing && Time.time>=nextTrace && Time.deltaTime>0)
+            {
+                CombatEffects.Instance?.DashTrace(soldier);
+                nextTrace=Time.time+.045f;
+            }
             // Temporary poses override the current stride without changing the rigidbody.
             if(!movement.IsDashing && (weapons.Recoil>.18f || weapons.IsReloading))
                 soldier.sprite=NightBase.Detail(weapons.IsReloading?192:144,464,48,48);

@@ -33,17 +33,24 @@ namespace PixelZombieSurvivor.Player
         private bool shopOpen;
         private float dashUntil;
         private float dashReadyAt;
+        private float recoveryDuration;
         private Vector2 dashDirection = Vector2.right;
         private float frozenUntil;
-        public void Freeze(float seconds) => frozenUntil = Time.time + seconds;
+        public bool IsSlowed => !IsDashing && Time.time < frozenUntil;
+
+        public void Freeze(float seconds)
+        {
+            if (IsDashing || seconds <= 0f) return;
+            frozenUntil = Mathf.Max(frozenUntil, Time.time + seconds);
+        }
         private float speedMultiplier = 1f;
 
         public bool IsDashing => Time.time < dashUntil;
 
         /// <summary>1 when the dash is ready, 0 right after using it.</summary>
-        public float DashReady01 => dashCooldown <= 0f
+        public float DashReady01 => recoveryDuration <= 0f
             ? 1f
-            : Mathf.Clamp01(1f - Mathf.Max(0f, dashReadyAt - Time.time) / dashCooldown);
+            : Mathf.Clamp01(1f - Mathf.Max(0f, dashReadyAt - Time.time) / recoveryDuration);
 
         private bool CanMove =>
             GameManager.Instance != null &&
@@ -101,7 +108,7 @@ namespace PixelZombieSurvivor.Player
 
             Vector2 desiredInput = CanMove ? input.Move : Vector2.zero;
             float speed = moveSpeed * speedMultiplier * (weapons != null ? weapons.CurrentMoveSpeedMultiplier : 1f);
-            Vector2 targetVelocity = desiredInput * speed * (Time.time < frozenUntil ? .45f : 1f);
+            Vector2 targetVelocity = desiredInput * speed * (IsSlowed ? .45f : 1f);
             body.linearVelocity = Vector2.MoveTowards(
                 body.linearVelocity,
                 targetVelocity,
@@ -128,10 +135,14 @@ namespace PixelZombieSurvivor.Player
             }
 
             dashDirection = direction.normalized;
-            dashUntil = Time.time + dashDuration * (1+.2f*PlayerBuffs.Rank(BuffType.Leap));
-            dashReadyAt = dashUntil + dashCooldown * Mathf.Pow(.8f,PlayerBuffs.Rank(BuffType.Dash));
+            float duration = dashDuration * (1f + .2f * PlayerBuffs.Rank(BuffType.Leap));
+            dashUntil = Time.time + duration;
+            recoveryDuration = dashCooldown * Mathf.Pow(.8f, PlayerBuffs.Rank(BuffType.Dash));
+            dashReadyAt = dashUntil + recoveryDuration;
 
-            health?.GrantInvulnerability(dashInvulnerability);
+            // Preserve the configured grace period after an upgraded dash.
+            if (dashInvulnerability > 0f)
+                health?.GrantInvulnerability(dashInvulnerability + duration - dashDuration);
             AudioService.Instance?.PlayDash();
         }
 

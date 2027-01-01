@@ -22,7 +22,7 @@ namespace PixelZombieSurvivor.Combat
         private static readonly Color Blood = new Color(.47f,.035f,.09f);
 
         private void Emit(Sprite sprite, Vector3 p, Vector3 v, float w, float h,
-                          Color color, float life, float angle, bool bounce=false)
+                          Color color, float life, float angle, bool bounce=false, int order=21)
         {
             ref Particle item=ref pool[cursor];
             cursor=(cursor+1)%pool.Length;
@@ -40,9 +40,16 @@ namespace PixelZombieSurvivor.Combat
             item.bounce=bounce;
             item.spin=bounce?Unit()*840-420:0;
             item.floor=p.y-.25f-Unit()*.4f;
-            item.view.sortingOrder=21;
+            item.view.sortingOrder=order;
             item.view.transform.SetPositionAndRotation(p,Quaternion.Euler(0,0,angle));
             item.view.transform.localScale=new Vector3(w,h,1);
+        }
+
+        public void DashTrace(SpriteRenderer actor)
+        {
+            var scale=actor.transform.lossyScale;
+            Emit(actor.sprite,actor.transform.position,Vector3.zero,actor.flipX ? -scale.x : scale.x,
+                scale.y,new Color(.47f,.84f,1f,.42f),.14f,0,order:actor.sortingOrder-1);
         }
 
         public void Beam(Vector3 from, Vector3 to, Color color, float width)
@@ -113,8 +120,7 @@ namespace PixelZombieSurvivor.Combat
             {
                 float size=.18f+Unit()*.3f;
                 Emit(NightBase.Detail(272,264,96,48),p+Vector3.down*.34f,Vector3.zero,
-                    size,size,new Color(1,1,1,.78f),22,Unit()*48-24);
-                pool[(cursor+pool.Length-1)%pool.Length].view.sortingOrder=-32;
+                    size,size,new Color(1,1,1,.78f),22,Unit()*48-24,order:-32);
             }
             for(int i=0;i<5;i++)
             {
