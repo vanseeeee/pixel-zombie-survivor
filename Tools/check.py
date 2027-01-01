@@ -157,6 +157,23 @@ class ProjectChecks(unittest.TestCase):
         self.assertAlmostEqual(values[0],3150)
         self.assertTrue(all(a<b for a,b in zip(values,values[1:])))
 
+    def test_boss_attacks(self):
+        tuning=asset(root/'Data/WaveSettings.asset')
+        for key in ('hazardInterval','acidDamage','rocketDamage','ramDamage','ramSpeed'):
+            self.assertGreater(tuning[key],0)
+        self.assertGreaterEqual(tuning['warningSeconds']/1.2,.7)
+        self.assertGreaterEqual(tuning['hazardSeconds'],3*tuning['hazardInterval'])
+        with Image.open(resources/'Commanders.png') as sheet:
+            frames=set()
+            for y in (0,64):
+                for x in (768,832,896):
+                    tile=sheet.crop((x,y,x+64,y+64))
+                    l,t,r,b=tile.getbbox()
+                    self.assertGreater(min(l,t,64-r,64-b),0)
+                    self.assertGreater(min(r-l,b-t),52)
+                    frames.add(tile.tobytes())
+            self.assertEqual(len(frames),6)
+
     def test_commanders(self):
         path=resources/'Commanders.png'
         self.assertIn('filterMode: 0',Path(str(path)+'.meta').read_text())

@@ -418,7 +418,7 @@ namespace PixelZombieSurvivor.Editor
         private static int butcherStage, butcherFrame;
         private static Vector2 butcherSpawn;
         private static int observedBoss;
-        private static bool sawWarning;
+        private static bool sawWarning, sawRelease;
         private static float observedAt;
         private static readonly HashSet<string> bosses = new HashSet<string>();
 
@@ -509,7 +509,7 @@ namespace PixelZombieSurvivor.Editor
                 if(observedBoss!=wave)
                 {
                     observedBoss=wave;
-                    sawWarning=false;
+                    sawWarning=sawRelease=false;
                     observedAt=Time.time;
                     var art=boss.transform.Find("Boss art");
                     Check(art && art.GetComponent<SpriteRenderer>().sprite.texture.name=="Commanders",
@@ -522,6 +522,13 @@ namespace PixelZombieSurvivor.Editor
                     sawWarning=true;
                 }
                 if(boss.ReleasedSpecials==0 && Time.time-observedAt<9) return;
+                if(boss.ReleasedSpecials>0 && !sawRelease)
+                {
+                    sawRelease=true;
+                    Capture("attack-"+wave);
+                    return;
+                }
+                if(sawRelease && Time.time-boss.LastRelease<.8f) return;
                 Check(sawWarning && boss.ReleasedSpecials>0,$"Boss warns and releases a special on wave {wave}");
             }
             Check(bosses.Add(boss.DisplayName), $"Unique boss at wave {wave}");

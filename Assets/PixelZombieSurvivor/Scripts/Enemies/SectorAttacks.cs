@@ -13,8 +13,9 @@ namespace PixelZombieSurvivor.Enemies
         private Pattern attack;
         private WaveSettingsSO tuning;
 #if UNITY_EDITOR
-        public bool WarningVisible => attack!=Pattern.None && (rushLane.enabled ||
-            zones[attack==Pattern.Slam ? 6 : 0].ring.enabled);
+        public bool WarningVisible => attack!=Pattern.None && attack!=Pattern.Slam &&
+            (rushLane.enabled || zones[0].ring.enabled);
+        public float LastRelease { get; private set; }
         public int ReleasedSpecials { get; private set; }
 #endif
         private sealed class Zone
@@ -27,6 +28,7 @@ namespace PixelZombieSurvivor.Enemies
 
         private readonly Zone[] zones=new Zone[7];
         private static readonly Sprite[] bossFrames=new Sprite[40];
+        private static readonly Sprite[] patches=new Sprite[6];
         private SpriteRenderer rushLane;
         private PlayerController survivor;
         private int sequence, zoneCount, burstLeft;
@@ -54,6 +56,9 @@ namespace PixelZombieSurvivor.Enemies
             if(!bossFrames[0])
             {
                 var sheet=Resources.Load<Texture2D>("Commanders");
+                for(int i=0;i<patches.Length;i++)
+                    patches[i]=Sprite.Create(sheet,new Rect(768+i%3*64,448-i/3*64,64,64),
+                        Vector2.one*.5f,24,0,SpriteMeshType.FullRect);
                 for(int i=0;i<bossFrames.Length;i++)
                     bossFrames[i]=Sprite.Create(sheet,new Rect(i%8*96,416-i/8*96,96,96),
                         Vector2.one*.5f,24,0,SpriteMeshType.FullRect);
@@ -65,7 +70,7 @@ namespace PixelZombieSurvivor.Enemies
             {
                 zones[i]=new Zone {
                     ring=Marker("Impact warning",circle,6),
-                    fill=Marker("Contaminated ground",NightBase.Cut(288,208,96,64),-5),
+                    fill=Marker("Contaminated ground",patches[0],-5),
                     missile=Marker("Incoming rocket",NightBase.Detail(240,320,32,16),18)
                 };
             }
@@ -143,7 +148,7 @@ namespace PixelZombieSurvivor.Enemies
         private void ReleaseAttack()
         {
 #if UNITY_EDITOR
-            if(attack!=Pattern.Slam) ReleasedSpecials++;
+            if(attack!=Pattern.Slam) { ReleasedSpecials++; LastRelease=Time.time; }
 #endif
             rushLane.enabled=false;
             recoveryEnd=Time.time+.45f;
@@ -158,9 +163,10 @@ namespace PixelZombieSurvivor.Enemies
                     z.tick=Time.time;
                     z.expires=Time.time+tuning.HazardSeconds;
                     z.fill.enabled=true;
-                    z.fill.color=z.infected ? Infection*2 : Acid*2;
+                    z.fill.sprite=patches[z.infected?3:0];
+                    z.fill.color=Color.white;
                     z.fill.transform.position=z.center;
-                    z.fill.transform.localScale=new Vector3(.6f,1.35f,1)*z.radius;
+                    z.fill.transform.localScale=Vector3.one*(z.radius*48/64);
                     if(z.infected && i>0) waveManager.SpawnReinforcements(z.center,1);
                 }
                 else
@@ -185,7 +191,8 @@ namespace PixelZombieSurvivor.Enemies
                 burstLeft=phase+1;
                 nextRound=Time.time+.38f;
             }
-            else if(attack==Pattern.Acid || attack==Pattern.Pulse) FireVolley(lockedAim);
+            else if(attack==Pattern.Acid || attack==Pattern.Pulse ||
+                    (sector==5 && phase==3 && attack==Pattern.Hatch)) FireVolley(lockedAim);
             if(attack==Pattern.Acid || attack==Pattern.Hatch)
                 nextVolleyTime=Mathf.Max(nextVolleyTime,Time.time+tuning.HazardSeconds+.1f);
             attack=Pattern.None;
@@ -203,6 +210,8 @@ namespace PixelZombieSurvivor.Enemies
                     continue;
                 }
                 z.ring.transform.position=z.fill.transform.position=z.center;
+                z.fill.sprite=patches[(z.infected?3:0)+(int)(Time.time*6)%3];
+                z.fill.color=new Color(1,1,1,Mathf.Clamp01((z.expires-Time.time)*3));
                 if(Time.time<z.tick) continue;
                 z.tick=Time.time+tuning.HazardInterval;
                 Vector2 delta=(Vector2)player.transform.position-z.center;
