@@ -17,7 +17,7 @@ namespace PixelZombieSurvivor.Enemies
         private bool ramHit, followUp;
         private const float RushSpeed = 15f;
 
-        private void PrepareButcher()
+        private static void LoadAttackArt()
         {
             if(poses==null || !poses[0])
             {
@@ -29,6 +29,11 @@ namespace PixelZombieSurvivor.Enemies
                 lane=Cut(0,384,256,64);
                 circle=Cut(384,0,128,128);
             }
+        }
+
+        private void PrepareButcher()
+        {
+            LoadAttackArt();
             visual.sprite=poses[0];
             warning=new GameObject("Butcher danger").AddComponent<SpriteRenderer>();
             warning.transform.SetParent(transform,false);

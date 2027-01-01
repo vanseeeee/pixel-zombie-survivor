@@ -151,12 +151,12 @@ namespace PixelZombieSurvivor.Enemies
                     view.color=Color.white;
                 }
             }
-            else if (visual) visual.sprite=Sector.Region(80*index,368,80,80);
+            else PrepareEncounter();
             if (index==0 || index==3) preferredDistance=1.3f;
             if (index==1) { projectileColor=Color.green; volleyCount=7; }
             if (index==2) { summonCooldown=5; summonCount=5; }
             if (index==3) { meleeRadius=4; projectileColor=Color.cyan; }
-            if (index==4) { volleyCooldown=1.9f; projectileSpeed=12; }
+            if (index==4) { volleyCooldown=3.4f; projectileSpeed=12; volleyCount=2; volleySpread=14; projectileDamage=8; }
             if (index==5) { volleyCount=12; volleySpread=180; summonCooldown=6; }
         }
 
@@ -169,6 +169,7 @@ namespace PixelZombieSurvivor.Enemies
             float rewardScale)
         {
             player = playerTarget;
+            survivor=player ? player.GetComponent<PlayerController>() : null;
             waveManager = ownerWaveManager;
             damageMultiplier = Mathf.Max(0.1f, damageScale);
             coinMultiplier = Mathf.Max(1f, rewardScale);
@@ -200,6 +201,7 @@ namespace PixelZombieSurvivor.Enemies
                 return;
             }
 
+            if (TickEncounter()) return;
             if (Time.time >= nextRetargetTime || target == null || !target.IsAlive)
             {
                 ChooseTarget();
@@ -230,21 +232,10 @@ namespace PixelZombieSurvivor.Enemies
                 visual.flipX = toTarget.x < 0f;
             }
 
-            if (distance <= meleeRange && Time.time >= nextMeleeTime)
+            if (distance <= meleeRange && Time.time >= nextMeleeTime && burstLeft==0)
             {
-                PerformMeleeSmash();
-            }
-            else if (distance > meleeRange && Time.time >= nextVolleyTime)
-            {
-                if (sector==3 || (sector==5 && phase>1))
-                {
-                    chargeDirection=toTarget.normalized;
-                    chargeUntil=Time.time+1.15f;
-                    nextVolleyTime=Time.time+5/PhaseSpeed();
-                    CombatEffects.Instance?.Beam(transform.position,transform.position+(Vector3)chargeDirection*6,Color.red,.24f);
-                    if (sector==5) FireVolley(chargeDirection);
-                }
-                else FireVolley(toTarget.normalized);
+                WindUp(Pattern.Slam);
+                return;
             }
 
             if ((sector==2 || sector>=4) && Time.time >= nextSummonTime)
@@ -257,13 +248,10 @@ namespace PixelZombieSurvivor.Enemies
         {
             if(!IsAlive) return;
             if(sector==0) { ButcherPhysics(); return; }
-            if (Time.time<chargeUntil)
+            if (Time.time<chargeUntil) { RamStep(); return; }
+            if (attack!=Pattern.None || Time.time<recoveryEnd)
             {
-                if (chargeUntil-Time.time<.6f)
-                {
-                    Vector2 to=body.position+chargeDirection*(10*Time.fixedDeltaTime);
-                    body.MovePosition(GridManager.Instance.ClampToArena(to,1.3f));
-                }
+                body.linearVelocity=Vector2.zero;
                 return;
             }
             if (!IsAlive || !moving || target == null || targetTransform == null)
@@ -352,7 +340,7 @@ namespace PixelZombieSurvivor.Enemies
             if (player != null && player.IsAlive &&
                 ((Vector2)player.transform.position - center).sqrMagnitude <= meleeRadius * meleeRadius)
             {
-                if(sector==3) player.GetComponent<PlayerController>().Freeze(2);
+                if(sector==3 && survivor && !survivor.IsDashing) survivor.Freeze(2);
                 player.TakeDamage(new DamageInfo(damage, center, Vector2.right, Faction.Enemy, gameObject));
             }
 
@@ -443,6 +431,12 @@ namespace PixelZombieSurvivor.Enemies
         protected override void OnDeath()
         {
             if(warning) warning.enabled=false;
+            if(rushLane) rushLane.enabled=false;
+            foreach(var zone in zones)
+            {
+                if(zone==null) continue;
+                zone.ring.enabled=zone.fill.enabled=zone.missile.enabled=false;
+            }
             CombatEffects.Instance?.Blast(transform.position);
             EnemyRegistry.Unregister(this);
             if (ActiveBoss == this)

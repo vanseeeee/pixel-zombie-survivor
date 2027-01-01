@@ -57,6 +57,23 @@ namespace PixelZombieSurvivor.Data
         public float GetBossHealthMultiplier(int waveNumber)
             => firstBossHealthScale + Mathf.Max(0,waveNumber/5-1)*healthPerBoss;
 
+        [Header("Sector boss attacks")]
+        [SerializeField, Min(.6f)] private float warningSeconds=1.06f;
+        [SerializeField, Min(1f)] private float hazardSeconds=3f;
+        [SerializeField, Min(.2f)] private float hazardInterval=.6f;
+        [SerializeField, Min(1f)] private float acidDamage=4f;
+        [SerializeField, Min(1f)] private float rocketDamage=12f;
+        [SerializeField, Min(1f)] private float ramDamage=14f;
+        [SerializeField, Min(1f)] private float ramSpeed=16f;
+
+        public float WarningSeconds => Mathf.Max(.6f,warningSeconds);
+        public float HazardSeconds => Mathf.Max(1f,hazardSeconds);
+        public float HazardInterval => Mathf.Max(.2f,hazardInterval);
+        public float AcidDamage => acidDamage;
+        public float RocketDamage => rocketDamage;
+        public float RamDamage => ramDamage;
+        public float RamSpeed => Mathf.Max(1f,ramSpeed);
+
         [Header("Enemy Roster")]
         [SerializeField] private List<ZombieSpawnEntry> roster = new List<ZombieSpawnEntry>();
 

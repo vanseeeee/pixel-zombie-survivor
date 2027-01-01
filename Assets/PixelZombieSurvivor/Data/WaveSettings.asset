@@ -26,6 +26,13 @@ MonoBehaviour:
   coinGrowthPerWave: 0.1
   firstBossHealthScale: 0.75
   healthPerBoss: 0.12
+  warningSeconds: 1.06
+  hazardSeconds: 3
+  hazardInterval: 0.6
+  acidDamage: 4
+  rocketDamage: 12
+  ramDamage: 14
+  ramSpeed: 16
   roster:
   - zombie: {fileID: 11400000, guid: 831c3f3816cddc540b29d0714693a9af, type: 2}
     minimumWave: 1

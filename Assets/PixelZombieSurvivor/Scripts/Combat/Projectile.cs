@@ -33,6 +33,7 @@ namespace PixelZombieSurvivor.Combat
         private int wallPierce;
         private int wallsPierced;
         private Faction sourceFaction;
+        public bool IsHostile => active && sourceFaction==Faction.Enemy;
         private GameObject source;
         private ContactFilter2D hitFilter;
         private bool active;

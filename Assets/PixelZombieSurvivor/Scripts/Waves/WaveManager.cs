@@ -490,6 +490,8 @@ namespace PixelZombieSurvivor.Waves
                 if (CurrentWave % 5 == 0 && IsWaveActive)
                 {
                     pendingZombies=0;
+                    foreach(var shot in FindObjectsByType<Combat.Projectile>())
+                        if(shot.IsHostile) shot.Recall();
                     for(int i=aliveZombies.Count-1;i>=0;i--)
                     {
                         var z=aliveZombies[i];

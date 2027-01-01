@@ -417,6 +417,9 @@ namespace PixelZombieSurvivor.Editor
         private static int pendingWave, cards;
         private static int butcherStage, butcherFrame;
         private static Vector2 butcherSpawn;
+        private static int observedBoss;
+        private static bool sawWarning;
+        private static float observedAt;
         private static readonly HashSet<string> bosses = new HashSet<string>();
 
         // Use the real intermission and boss death handlers. This checks progression,
@@ -501,9 +504,33 @@ namespace PixelZombieSurvivor.Editor
                 if(Time.frameCount<=butcherFrame+1) return;
                 Check(boss.Phase==3,"Butcher phase 3");
             }
+            if(wave>5)
+            {
+                if(observedBoss!=wave)
+                {
+                    observedBoss=wave;
+                    sawWarning=false;
+                    observedAt=Time.time;
+                    var art=boss.transform.Find("Boss art");
+                    Check(art && art.GetComponent<SpriteRenderer>().sprite.texture.name=="Commanders",
+                        $"Sector art on wave {wave}");
+                    player.GrantInvulnerability(10);
+                }
+                if(!sawWarning && boss.WarningVisible)
+                {
+                    Capture("warning-"+wave);
+                    sawWarning=true;
+                }
+                if(boss.ReleasedSpecials==0 && Time.time-observedAt<9) return;
+                Check(sawWarning && boss.ReleasedSpecials>0,$"Boss warns and releases a special on wave {wave}");
+            }
             Check(bosses.Add(boss.DisplayName), $"Unique boss at wave {wave}");
             boss.TakeDamage(new DamageInfo(10000000f,boss.transform.position,Vector2.right,Faction.Player,null));
             Check(!waves.BossActive, $"Boss defeated at wave {wave}");
+            foreach(var view in boss.GetComponentsInChildren<SpriteRenderer>())
+                if(view.name=="Impact warning" || view.name=="Charge lane" ||
+                   view.name=="Incoming rocket" || view.name=="Contaminated ground")
+                    Check(!view.enabled,"No live "+view.name+" after boss death");
         }
 
         private static void Capture(string name)
