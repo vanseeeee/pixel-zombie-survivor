@@ -11,7 +11,7 @@ namespace PixelZombieSurvivor.Enemies
         private Move action;
         private float until, nextRush, nextSwing;
         private Vector2 destination;
-        private SpriteRenderer warning;
+        private SpriteRenderer warning, bladeClock;
         private static Sprite[] poses;
         private static Sprite lane, circle;
         private bool ramHit, followUp;
@@ -39,6 +39,7 @@ namespace PixelZombieSurvivor.Enemies
             warning.transform.SetParent(transform,false);
             warning.sortingOrder=6;
             warning.enabled=false;
+            bladeClock=Marker("Impact timer",circle,7);
             moveSpeed=3.15f;
             meleeCooldown=1.72f;
             nextRush=Time.time+1.25f;
@@ -56,7 +57,8 @@ namespace PixelZombieSurvivor.Enemies
             action=Move.Aim;
             moving=false;
             ramHit=false;
-            until=Time.time+.78f/PhaseSpeed();
+            castAt=Time.time;
+            until=castAt+.78f/PhaseSpeed();
             warning.sprite=lane;
             warning.enabled=true;
             warning.transform.position=body.position+path*.5f;
@@ -69,7 +71,8 @@ namespace PixelZombieSurvivor.Enemies
         {
             moving=false;
             action=Move.Windup;
-            until=Time.time+.78f/PhaseSpeed();
+            castAt=Time.time;
+            until=castAt+.78f/PhaseSpeed();
             warning.sprite=circle;
             warning.enabled=true;
             warning.transform.localPosition=Vector3.zero;
@@ -83,7 +86,7 @@ namespace PixelZombieSurvivor.Enemies
             if(!player || !player.IsAlive || Time.deltaTime<=0) return;
             float now=Time.time;
             if(warning.enabled)
-                warning.color=new Color(1,.17f,.07f,.8f+.2f*Mathf.Cos(24*now));
+                warning.color=Color.Lerp(new Color(1,.17f,.07f),new Color(1,.86f,.45f),WarningProgress*WarningProgress);
             switch(action)
             {
                 case Move.Aim:
@@ -102,9 +105,10 @@ namespace PixelZombieSurvivor.Enemies
                     else {action=Move.Recover; until=now+.46f;}
                     return;
                 case Move.Windup:
+                    ExpandRing(bladeClock,warning,WarningProgress);
                     visual.sprite=poses[until-now>.3f?12:13];
                     if(now<until) return;
-                    warning.enabled=false;
+                    warning.enabled=bladeClock.enabled=false;
                     PerformMeleeSmash();
                     CombatEffects.Instance?.Blast(body.position);
                     nextSwing=now+meleeCooldown/PhaseSpeed();

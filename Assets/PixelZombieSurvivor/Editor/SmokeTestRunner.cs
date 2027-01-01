@@ -518,6 +518,8 @@ namespace PixelZombieSurvivor.Editor
                 }
                 if(!sawWarning && boss.WarningVisible)
                 {
+                    Check(boss.WarningPattern!=BossController.Pattern.None &&
+                        boss.WarningProgress>=0 && boss.WarningProgress<=1,"Timed attack on wave "+wave);
                     Capture("warning-"+wave);
                     sawWarning=true;
                 }
@@ -534,8 +536,10 @@ namespace PixelZombieSurvivor.Editor
             Check(bosses.Add(boss.DisplayName), $"Unique boss at wave {wave}");
             boss.TakeDamage(new DamageInfo(10000000f,boss.transform.position,Vector2.right,Faction.Player,null));
             Check(!waves.BossActive, $"Boss defeated at wave {wave}");
+            Check(boss.WarningPattern==BossController.Pattern.None && boss.WarningProgress==0,
+                "Cleared boss countdown on wave "+wave);
             foreach(var view in boss.GetComponentsInChildren<SpriteRenderer>())
-                if(view.name=="Impact warning" || view.name=="Charge lane" ||
+                if(view.name=="Impact warning" || view.name=="Impact timer" || view.name=="Charge lane" ||
                    view.name=="Incoming rocket" || view.name=="Contaminated ground")
                     Check(!view.enabled,"No live "+view.name+" after boss death");
         }

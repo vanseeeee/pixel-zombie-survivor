@@ -74,7 +74,9 @@ namespace PixelZombieSurvivor.UI
         private GameObject bossPanel;
         private Image bossFill;
         private Text bossNameText;
-        private Text bossPhaseText;
+        private Text bossPhaseText, attackName;
+        private Image attackTime;
+        private BossController.Pattern shownPattern;
         private BossController bossTarget;
 
         private Coroutine toastRoutine;
@@ -596,7 +598,7 @@ namespace PixelZombieSurvivor.UI
             UIFactory.Stretch(panel.rectTransform, 3f, 3f, 3f, 3f);
 
             bossNameText = UIFactory.CreateText("Name", panel.transform, "БОСС", 20, UiTheme.Health);
-            UIFactory.Anchor(bossNameText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -6f), new Vector2(420f, 26f));
+            UIFactory.Anchor(bossNameText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -6f), new Vector2(248f, 26f));
 
             bossPhaseText = UIFactory.CreateText("Phase", panel.transform, "ФАЗА 1", 13, UiTheme.Muted, TextAnchor.MiddleRight);
             UIFactory.Anchor(bossPhaseText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -8f), new Vector2(220f, 22f));
@@ -611,6 +613,28 @@ namespace PixelZombieSurvivor.UI
             fill.fillOrigin = (int)Image.OriginHorizontal.Left;
             fill.fillAmount = 1f;
             bossFill = fill;
+            Style(bossNameText,20);
+            Style(bossPhaseText,14);
+            foreach(float phase in new[] { BossController.SecondPhaseAt, BossController.ThirdPhaseAt })
+            {
+                var notch=UIFactory.CreateImage("Phase boundary", background.transform,
+                    RuntimeSprites.White,new Color(.12f,.06f,.1f),false);
+                UIFactory.Anchor(notch.rectTransform,new Vector2(phase,.5f),Vector2.one*.5f,
+                    Vector2.zero,new Vector2(3,18));
+            }
+
+            attackName=UIFactory.CreateText("Incoming attack",panel.transform,"",16,
+                new Color(1,.8f,.34f),TextAnchor.MiddleCenter);
+            Style(attackName,16);
+            var top=new Vector2(.5f,1);
+            UIFactory.Anchor(attackName.rectTransform,top,top,new Vector2(0,-5),new Vector2(212,22));
+            attackTime=UIFactory.CreateImage("Time to impact",panel.transform,RuntimeSprites.White,
+                new Color(1,.63f,.2f),false);
+            UIFactory.Anchor(attackTime.rectTransform,top,top,new Vector2(0,-29),new Vector2(204,3));
+            attackTime.type=Image.Type.Filled;
+            attackTime.fillMethod=Image.FillMethod.Horizontal;
+            attackTime.fillOrigin=(int)Image.OriginHorizontal.Left;
+            attackTime.fillAmount=0;
 
             bossPanel.SetActive(false);
         }
@@ -1337,6 +1361,24 @@ namespace PixelZombieSurvivor.UI
                 bossPanel.SetActive(true);
             }
 
+            var pattern=bossTarget.WarningPattern;
+            if(shownPattern!=pattern)
+            {
+                shownPattern=pattern;
+                attackName.text=pattern switch
+                {
+                    BossController.Pattern.Acid => "КИСЛОТА",
+                    BossController.Pattern.Hatch => "ЗАРАЖЕНИЕ",
+                    BossController.Pattern.Ram => "ТАРАН",
+                    BossController.Pattern.Rockets => "РАКЕТЫ",
+                    BossController.Pattern.Pulse => "ИМПУЛЬС",
+                    BossController.Pattern.Slam => "УДАР",
+                    BossController.Pattern.Rush => "РЫВОК",
+                    _ => ""
+                };
+                if(pattern==BossController.Pattern.None) attackTime.fillAmount=0;
+            }
+            if(pattern!=BossController.Pattern.None) attackTime.fillAmount=bossTarget.WarningProgress;
             if (cachedBossHp == bossTarget.CurrentHealth && cachedPhase == bossTarget.Phase &&
                 bossNameText.text == bossTarget.DisplayName) return;
             cachedBossHp = bossTarget.CurrentHealth;

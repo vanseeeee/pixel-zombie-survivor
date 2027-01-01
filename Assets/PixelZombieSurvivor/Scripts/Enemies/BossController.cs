@@ -138,20 +138,17 @@ namespace PixelZombieSurvivor.Enemies
         {
             sector=index;
             displayName=new[] {"МЯСНИК","ТОКСИЧНЫЙ ГИГАНТ","КОРОЛЕВА УЛЬЯ","ЛЕДЯНОЙ ТАРАН","ВОЕННЫЙ МУТАНТ","СЕРДЦЕ ЗАРАЖЕНИЯ"}[index];
-            if(index==0)
-            {
-                PrepareButcher();
-                var shade=transform.Find("Shadow");
-                if(shade)
-                {
-                    shade.localPosition=Vector3.down*1.52f;
-                    shade.localScale=new Vector3(.94f,.48f,1);
-                    var view=shade.GetComponent<SpriteRenderer>();
-                    view.sprite=NightBase.Detail(368,264,96,48);
-                    view.color=Color.white;
-                }
-            }
+            if(index==0) PrepareButcher();
             else PrepareEncounter();
+            var shade=transform.Find("Shadow");
+            if(shade)
+            {
+                shade.localPosition=Vector3.down*1.52f;
+                shade.localScale=new Vector3(index==2 || index==5 ? .71f : .94f,.48f,1);
+                var view=shade.GetComponent<SpriteRenderer>();
+                view.sprite=NightBase.Detail(368,264,96,48);
+                view.color=Color.white;
+            }
             if (index==0 || index==3) preferredDistance=1.3f;
             if (index==1) { projectileColor=Color.green; volleyCount=7; }
             if (index==2) { summonCooldown=5; summonCount=5; }
@@ -312,10 +309,12 @@ namespace PixelZombieSurvivor.Enemies
             targetTransform = bestTransform;
         }
 
+        public const float SecondPhaseAt=.66f, ThirdPhaseAt=.33f;
+
         private void UpdatePhase()
         {
             float ratio = HealthFraction;
-            int newPhase = ratio <= 0.33f ? 3 : ratio <= 0.66f ? 2 : 1;
+            int newPhase = ratio <= ThirdPhaseAt ? 3 : ratio <= SecondPhaseAt ? 2 : 1;
             if (newPhase == phase)
             {
                 return;
@@ -431,11 +430,12 @@ namespace PixelZombieSurvivor.Enemies
         protected override void OnDeath()
         {
             if(warning) warning.enabled=false;
+            if(bladeClock) bladeClock.enabled=false;
             if(rushLane) rushLane.enabled=false;
             foreach(var zone in zones)
             {
                 if(zone==null) continue;
-                zone.ring.enabled=zone.fill.enabled=zone.missile.enabled=false;
+                zone.ring.enabled=zone.clock.enabled=zone.fill.enabled=zone.missile.enabled=false;
             }
             CombatEffects.Instance?.Blast(transform.position);
             EnemyRegistry.Unregister(this);

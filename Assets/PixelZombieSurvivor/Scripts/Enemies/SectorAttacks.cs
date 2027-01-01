@@ -9,7 +9,30 @@ namespace PixelZombieSurvivor.Enemies
 {
     public sealed partial class BossController
     {
-        private enum Pattern { None, Acid, Hatch, Ram, Rockets, Pulse, Slam }
+        public enum Pattern { None, Acid, Hatch, Ram, Rockets, Pulse, Slam, Rush }
+        public Pattern WarningPattern
+        {
+            get
+            {
+                if(!IsAlive) return Pattern.None;
+                if(sector!=0) return attack;
+                if(action==Move.Aim) return Pattern.Rush;
+                return action==Move.Windup ? Pattern.Slam : Pattern.None;
+            }
+        }
+
+        // Both the ground indicator and the HUD read the same scaled clock as the hit.
+        public float WarningProgress => WarningPattern==Pattern.None ? 0f :
+            Mathf.InverseLerp(castAt,sector==0 ? until : releaseAt,Time.time);
+
+        private static void ExpandRing(SpriteRenderer clock, SpriteRenderer edge, float progress)
+        {
+            clock.enabled=true;
+            clock.color=Color.Lerp(edge.color,Color.white,progress*.8f);
+            clock.transform.position=edge.transform.position;
+            clock.transform.localScale=edge.transform.localScale*Mathf.Lerp(.08f,1,progress);
+        }
+
         private Pattern attack;
         private WaveSettingsSO tuning;
 #if UNITY_EDITOR
@@ -23,7 +46,7 @@ namespace PixelZombieSurvivor.Enemies
             public Vector2 center;
             public float radius, expires, tick;
             public bool infected;
-            public SpriteRenderer ring, fill, missile;
+            public SpriteRenderer ring, clock, fill, missile;
         }
 
         private readonly Zone[] zones=new Zone[7];
@@ -70,6 +93,7 @@ namespace PixelZombieSurvivor.Enemies
             {
                 zones[i]=new Zone {
                     ring=Marker("Impact warning",circle,6),
+                    clock=Marker("Impact timer",circle,7),
                     fill=Marker("Contaminated ground",patches[0],-5),
                     missile=Marker("Incoming rocket",NightBase.Detail(240,320,32,16),18)
                 };
@@ -156,7 +180,7 @@ namespace PixelZombieSurvivor.Enemies
             for(int i=attack==Pattern.Slam ? 6 : 0;i<zoneCount;i++)
             {
                 var z=zones[i];
-                z.missile.enabled=false;
+                z.clock.enabled=z.missile.enabled=false;
                 if(attack==Pattern.Acid || attack==Pattern.Hatch)
                 {
                     z.infected=attack==Pattern.Hatch;
@@ -230,7 +254,12 @@ namespace PixelZombieSurvivor.Enemies
             int first=(sector-1)*8;
             if(attack!=Pattern.None)
             {
-                float t=Mathf.Clamp01((now-castAt)/(releaseAt-castAt));
+                float t=WarningProgress;
+                if(attack==Pattern.Ram)
+                    rushLane.color=Color.Lerp(Color.cyan,Color.white,t*t);
+                else
+                    for(int i=attack==Pattern.Slam ? 6 : 0;i<zoneCount;i++)
+                        ExpandRing(zones[i].clock,zones[i].ring,t);
                 visual.sprite=bossFrames[first+(t<.55f?4:5)];
                 if(attack==Pattern.Rockets)
                 {
@@ -258,7 +287,9 @@ namespace PixelZombieSurvivor.Enemies
                 visual.sprite=bossFrames[first+(now<chargeUntil || recoveryEnd-now>.2f?6:7)];
                 return true;
             }
-            visual.sprite=bossFrames[first+(int)(now*(moving?8:3))%4];
+            bool floating=sector==2 || sector==5;
+            int frame=moving || floating ? (int)(now*(moving?8:4))%4 : 0;
+            visual.sprite=bossFrames[first+frame];
             if(now<nextVolleyTime || burstLeft>0) return false;
             sequence++;
             Pattern kind=(Pattern)sector;
