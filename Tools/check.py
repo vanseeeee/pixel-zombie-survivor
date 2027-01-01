@@ -174,6 +174,20 @@ class ProjectChecks(unittest.TestCase):
                     frames.add(tile.tobytes())
             self.assertEqual(len(frames),6)
 
+    def test_boss_silhouettes(self):
+        from PIL import ImageDraw
+        for name,rows,cols in [('Butcher',4,4),('Commanders',5,8)]:
+            with Image.open(resources/(name+'.png')) as sheet:
+                for i in range(rows*cols):
+                    x,y=(i%cols)*96,(i//cols)*96
+                    tile=sheet.crop((x,y,x+96,y+96))
+                    alpha=tile.getchannel('A')
+                    self.assertEqual(set(alpha.tobytes()),{0,255})
+                    self.assertLess(len(tile.getcolors(256)),48)
+                    first=alpha.tobytes().index(255)
+                    ImageDraw.floodfill(alpha,(first%96,first//96),0)
+                    self.assertIsNone(alpha.getbbox(),(name,i))
+
     def test_commanders(self):
         path=resources/'Commanders.png'
         self.assertIn('filterMode: 0',Path(str(path)+'.meta').read_text())
