@@ -14,6 +14,8 @@ namespace PixelZombieSurvivor.Data
         [SerializeField, Min(.1f)] private float explosionRadius=2.5f;
         [SerializeField, Min(.1f)] private float digDelay=1.4f;
 
+        [SerializeField, Min(.1f)] private float raiseDuration=.9f;
+        public float RaiseDuration => Mathf.Max(.1f,raiseDuration);
         public ZombieRole Role => role;
         public float Windup => Mathf.Max(.05f,windup);
         public float ExplosionRadius => Mathf.Max(.1f,explosionRadius);

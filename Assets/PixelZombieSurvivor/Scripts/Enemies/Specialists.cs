@@ -9,7 +9,7 @@ namespace PixelZombieSurvivor.Enemies
 {
     public sealed partial class Zombie
     {
-        private float emergeAt, nextRaise, strikeAt, recoverAt;
+        private float emergeAt, nextRaise, raiseAt, strikeAt, recoverAt;
         private Vector2 lockedDirection;
         private SpriteRenderer warning, timer;
         private static readonly Color Danger=new Color(1,.23f,.08f);
@@ -42,7 +42,7 @@ namespace PixelZombieSurvivor.Enemies
 
         private void ResetStrike()
         {
-            strikeAt=recoverAt=0;
+            strikeAt=recoverAt=raiseAt=0;
             if(warning) warning.enabled=false;
             if(timer) timer.enabled=false;
         }
@@ -85,6 +85,33 @@ namespace PixelZombieSurvivor.Enemies
             emergeAt=0;
             EnemyRegistry.Register(this);
             return false;
+        }
+
+        private bool UpdateRaise()
+        {
+            if(raiseAt<=0)
+            {
+                if(Time.time<nextRaise || !waveManager || !waveManager.CanRaiseFallen) return false;
+                moving=false;
+                animator?.Pause();
+                raiseAt=Time.time+data.RaiseDuration;
+                Signal(ref warning,HordeArt.Cue.Boundary,new Color(.22f,1,.65f),2.3f);
+                Signal(ref timer,HordeArt.Cue.Timer,Color.white,.1f);
+                AudioService.Instance?.PlayHostile((int)role);
+            }
+
+            float t=1-Mathf.Clamp01((raiseAt-Time.time)/data.RaiseDuration);
+            timer.transform.localScale=warning.transform.localScale*t;
+            StrikePose(Mathf.Min(2,(int)(t*3)));
+            if(Time.time<raiseAt) return true;
+            ResetStrike();
+            var raised=waveManager.RaiseFallen();
+            nextRaise=Time.time+(raised ? 6f : 1f);
+            if(raised)
+                CombatEffects.Instance?.Beam(transform.position,raised.transform.position,new Color(.35f,1,.67f),.1f);
+            recoverAt=Time.time+3f/data.AttackFramesPerSecond;
+            StrikePose(3);
+            return true;
         }
 
         private void StrikePose(int index)

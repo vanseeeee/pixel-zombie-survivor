@@ -237,6 +237,23 @@ class ProjectChecks(unittest.TestCase):
             else:
                 self.assertLessEqual(values['windup']+3/values['attackFramesPerSecond'],values['attackCooldown'])
 
+    def test_spawn_roster(self):
+        waves=asset(root/'Data/WaveSettings.asset')
+        entries=waves['roster']
+        self.assertEqual(len(entries),8)
+        self.assertEqual({e['zombie']['guid'] for e in entries},{z['guid'] for z in db['zombies']})
+        self.assertGreater(waves['spawnInterval'],0)
+        self.assertGreater(waves['maxAliveAtOnce'],0)
+        for e in entries:
+            self.assertGreater(e['weight'],0)
+            role=asset(refs[e['zombie']['guid']])
+            if role['role']==8:
+                self.assertGreaterEqual(role['raiseDuration'],.7)
+            if role['role']==1:
+                self.assertEqual(e['minimumWave'],1)
+        for wave in range(1,31):
+            self.assertTrue(any(e['minimumWave']<=wave for e in entries),wave)
+
     def test_horde(self):
         path=resources/'Horde.png'
         meta=Path(str(path)+'.meta').read_text()

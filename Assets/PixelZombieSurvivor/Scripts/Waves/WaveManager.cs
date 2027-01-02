@@ -284,9 +284,8 @@ namespace PixelZombieSurvivor.Waves
             revivals=6;
             pendingZombies = zombieCount;
             aliveZombies.Clear();
-            RaiseCountsChanged();
-
             waitingForBoss=isBossWave;
+            RaiseCountsChanged();
             float retryAt=0;
             while (waitingForBoss || pendingZombies > 0 || aliveZombies.Count > 0 || BossActive)
             {
@@ -309,9 +308,11 @@ namespace PixelZombieSurvivor.Waves
                 }
                 if (pendingZombies > 0 && aliveZombies.Count < maxAlive)
                 {
-                    SpawnZombie(waveNumber);
-                    pendingZombies--;
-                    RaiseCountsChanged();
+                    if (SpawnZombieAt(waveNumber,GetSpawnPosition()))
+                    {
+                        pendingZombies--;
+                        RaiseCountsChanged();
+                    }
 
                     if (pendingZombies > 0)
                     {
@@ -330,11 +331,23 @@ namespace PixelZombieSurvivor.Waves
         private int revivals;
         private readonly Stack<Vector3> fallen = new Stack<Vector3>();
 
-        internal void RaiseFallen()
+        internal bool CanRaiseFallen => IsWaveActive && revivals>0 && fallen.Count>0 &&
+            AliveZombies<settings.GetMaxAlive(CurrentWave);
+
+        internal Zombie RaiseFallen()
         {
-            if (!IsWaveActive || revivals<=0 || fallen.Count==0 || AliveZombies>=settings.GetMaxAlive(CurrentWave)) return;
+            // Multiple necromancers can complete their casts during the same frame.
+            if(!CanRaiseFallen) return null;
+            ZombieDataSO walker=null;
+            foreach(var entry in database.Zombies)
+                if(entry && entry.Role==ZombieRole.Walker) { walker=entry; break; }
+            if(!walker) return null;
+            var raised=SpawnZombieAt(CurrentWave,fallen.Peek(),walker);
+            if(!raised) return null;
+            fallen.Pop();
             revivals--;
-            SpawnZombieAt(CurrentWave,fallen.Pop(),database.Zombies[0]);
+            RaiseCountsChanged();
+            return raised;
         }
 
         private void SpawnBoss(int waveNumber)
@@ -378,22 +391,18 @@ namespace PixelZombieSurvivor.Waves
             int waveNumber = Mathf.Max(1, CurrentWave);
             if (!IsWaveActive || !BossActive) return;
             count = Mathf.Min(count, Mathf.Min(summonsLeft, settings.GetMaxAlive(waveNumber) + 4 - AliveZombies));
-            summonsLeft -= Mathf.Max(0, count);
+            int spawned=0;
             for (int i = 0; i < count; i++)
             {
                 Vector2 offset = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(1.2f, 2.6f);
-                SpawnZombieAt(waveNumber, ClampToArena(origin + (Vector3)offset));
+                if(SpawnZombieAt(waveNumber, ClampToArena(origin + (Vector3)offset))) spawned++;
             }
 
-            RaiseCountsChanged();
+            summonsLeft-=spawned;
+            if(spawned>0) RaiseCountsChanged();
         }
 
-        private void SpawnZombie(int waveNumber)
-        {
-            SpawnZombieAt(waveNumber, GetSpawnPosition());
-        }
-
-        private void SpawnZombieAt(int waveNumber, Vector3 position, ZombieDataSO forced=null)
+        private Zombie SpawnZombieAt(int waveNumber, Vector3 position, ZombieDataSO forced=null)
         {
             ZombieDataSO zombieData = forced ? forced : settings.PickZombie(waveNumber);
             if(zombieData && zombieData.Role==ZombieRole.Digger && player)
@@ -401,10 +410,10 @@ namespace PixelZombieSurvivor.Waves
             if (zombieData == null)
             {
                 Debug.LogWarning("No compatible zombie found in WaveSettings roster.", this);
-                return;
+                return null;
             }
 
-            if (!SpawnSearch.FindSpace(position, Mathf.Max(.55f, zombieData.Scale * .5f), out position)) return;
+            if (!SpawnSearch.FindSpace(position, Mathf.Max(.55f, zombieData.Scale * .5f), out position)) return null;
             GameObject instance = PoolService.Instance
                 ? PoolService.Instance.Spawn(database.ZombiePrefab,position,Quaternion.identity)
                 : Instantiate(database.ZombiePrefab, position, Quaternion.identity, zombieParent);
@@ -413,7 +422,7 @@ namespace PixelZombieSurvivor.Waves
             {
                 Debug.LogError("Zombie prefab is missing the Zombie component.", this);
                 Destroy(instance);
-                return;
+                return null;
             }
 
             zombie.Initialize(
@@ -427,7 +436,7 @@ namespace PixelZombieSurvivor.Waves
 
             zombie.Died += HandleZombieDied;
             aliveZombies.Add(zombie);
-            RaiseCountsChanged();
+            return zombie;
         }
 
         private Vector3 GetSpawnPosition()

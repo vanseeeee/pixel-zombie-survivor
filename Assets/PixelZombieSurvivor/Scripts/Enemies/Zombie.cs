@@ -76,7 +76,8 @@ namespace PixelZombieSurvivor.Enemies
                 }
             }
             arrived=Time.time;
-            int variant=costumes[(int)role]^=1;
+            costumes[(int)role]^=1;
+            int variant=costumes[(int)role];
             art=HordeArt.Get(role,variant);
             visual.flipX=player && player.transform.position.x<transform.position.x;
             visual.transform.localScale=Vector3.one;
@@ -179,11 +180,7 @@ namespace PixelZombieSurvivor.Enemies
                 return;
             }
             if (UpdateStrike()) return;
-            if (role==ZombieRole.Necro && Time.time>=nextRaise && waveManager)
-            {
-                nextRaise=Time.time+6;
-                waveManager.RaiseFallen();
-            }
+            if (role==ZombieRole.Necro && UpdateRaise()) return;
             if (Time.time >= nextRetargetTime || target == null || !target.IsAlive)
             {
                 ChooseTarget();
