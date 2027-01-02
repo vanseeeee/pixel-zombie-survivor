@@ -104,12 +104,15 @@ namespace PixelZombieSurvivor.Core
             GUILayout.EndHorizontal();
         }
 
+        private static int ChallengeScore(int i) =>
+            i==0 ? PlayerPrefs.GetInt("PZS.Kills",0) : Stat(Meters[i]);
+
         private void Challenges()
         {
             GUILayout.Label("ИСПЫТАНИЯ   •   +8 деталей за каждое");
             for(int i=0;i<Tasks.Length;i++)
             {
-                int score=i==0 ? PlayerPrefs.GetInt("PZS.Kills",0) : Stat(Meters[i]);
+                int score=ChallengeScore(i);
                 bool taken=Stat("Task"+i)>0;
                 GUILayout.Label(Tasks[i]);
                 GUI.enabled=score>=Goals[i] && !taken;

@@ -90,6 +90,8 @@ namespace PixelZombieSurvivor.Core
                 {
                     foreach(int n in new[]{1,5,10,15,20,25,30})
                         GUILayout.Label((record>=n?"[+] ":"[  ] ")+"Пройти волну "+n);
+                    for(int i=0;i<Tasks.Length;i++)
+                        GUILayout.Label((ChallengeScore(i)>=Goals[i]?"[+] ":"[  ] ")+Tasks[i]);
                 }
                 if(page==2)
                 {

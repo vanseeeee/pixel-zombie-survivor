@@ -84,7 +84,7 @@ namespace PixelZombieSurvivor.Core
             if(environment) environment.Stop();
             foreach(var clip in beds) if(clip) Destroy(clip);
             foreach(var clip in calls) if(clip) Destroy(clip);
-            foreach(var clip in new[]{shotClip,coinClip,hurtClip,dashClip,waveClip})
+            foreach(var clip in new[]{shotClip,coinClip,hurtClip,dashClip,waveClip,staticClip,clickClip})
                 if(clip) Destroy(clip);
             base.OnDestroy();
         }

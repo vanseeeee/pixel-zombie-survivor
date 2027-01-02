@@ -147,6 +147,26 @@ namespace PixelZombieSurvivor.Editor
             Check(UnityEngine.Object.FindAnyObjectByType<GameUIBootstrap>() != null, "GameUIBootstrap exists");
             Check(UnityEngine.Object.FindAnyObjectByType<GridManager>() != null, "GridManager exists in the scene");
 
+            var incidents=new HashSet<Incident>();
+            bool sequence=true;
+            for(int seed=1;seed<=3;seed++)
+            for(int wave=1;wave<=30;wave++)
+            {
+                var plan=FieldEvents.Plan(seed,wave);
+                incidents.Add(plan);
+                sequence &= (wave%5==0)==(plan==Incident.Boss);
+                if(wave==1) sequence &= plan==Incident.Quiet;
+                if(wave==2 || (wave>1 && wave%5==1)) sequence &= plan==Incident.Drop;
+                if(wave%5==4) sequence &= plan==Incident.Siege || plan==Incident.Sprint || plan==Incident.Horde;
+            }
+            Check(sequence && incidents.Count==Enum.GetValues(typeof(Incident)).Length,
+                "30-wave forecasts preserve boss waves, deliveries and all incident types");
+            var rooms=Resources.Load<Texture2D>("Rooms");
+            var field=Resources.Load<Texture2D>("Field");
+            Check(rooms && rooms.width==144 && rooms.height==96 && rooms.filterMode==FilterMode.Point,
+                "Destructible props keep their exact sprite coordinates");
+            Check(field && field.width==256 && field.height==128 && field.filterMode==FilterMode.Point,
+                "Field equipment imports at native resolution");
             GameDatabaseSO database = AssetDatabase.LoadAssetAtPath<GameDatabaseSO>(DemoProjectBuilder.DatabasePath);
             Check(database != null, "GameDatabase asset exists");
             foreach (string atlas in new[] { "Night", "Defence", "Mutants" })
@@ -666,10 +686,25 @@ namespace PixelZombieSurvivor.Editor
                     $"Coins are deducted ({before} -> {currency.Balance}, price {smg.Price})");
                 Check(weapons.HasWeapon(smg), "SMG is added to the inventory");
                 Check(weapons.CurrentWeapon != null && weapons.CurrentWeapon.Data == smg, "SMG is auto-equipped");
+                var gun=weapons.CurrentWeapon;
+                if(gun!=null && gun.Data==smg)
+                {
+                    int price=gun.Cost(Kit.Magazine)+gun.Cost(Kit.Cryo);
+                    currency.Add(price);
+                    int balance=currency.Balance;
+                    Check(shop.InstallKit(gun,Kit.Magazine) && !shop.InstallKit(gun,Kit.Magazine) &&
+                        gun.Capacity==Mathf.CeilToInt(smg.ClipSize*1.5f),"Magazine increases capacity only once");
+                    Check(shop.InstallKit(gun,Kit.Cryo) && shop.InstallKit(gun,Kit.Standard) &&
+                        shop.InstallKit(gun,Kit.Cryo) && gun.Ammo==Kit.Cryo &&
+                        shop.InstallKit(gun,Kit.Standard) && currency.Balance==balance-price,
+                        "Owned ammo can be switched at no extra cost");
+                    Check(weapons.OwnedWeapons[0].Mods==Kit.Standard,"Pistol keeps its own configuration");
+                }
             }
 
             shop.CloseShop();
             Check(!shop.IsOpen, "Shop closes with CloseShop()");
+            Check(!shop.InstallKit(weapons.CurrentWeapon,Kit.Cryo),"Closed workbench rejects free switches");
             ShopUIController shopUi = UnityEngine.Object.FindAnyObjectByType<ShopUIController>();
             Check(shopUi == null || !shopUi.gameObject.activeSelf, "Shop UI is hidden after closing");
         }
@@ -917,6 +952,9 @@ namespace PixelZombieSurvivor.Editor
             bool upgraded = placement.UpgradeSelected();
             Check(upgraded, "Turret upgrade succeeds");
             Check(turretBuilding.Level == 2, "Turret level increases to 2");
+            Check(turretBuilding.Specialize(BuildingBase.Path.Armor) &&
+                !turretBuilding.Specialize(BuildingBase.Path.Regeneration) &&
+                turretBuilding.Branch==BuildingBase.Path.Armor,"Building specialization is exclusive");
             Check(currency.Balance == coinsBeforeUpgrade - upgradeCost,
                 "Upgrade cost is deducted");
             Check(Mathf.Approximately(turretBuilding.MaxHealth, turretData.GetMaxHealth(2)),

@@ -90,6 +90,7 @@ namespace PixelZombieSurvivor.Waves
 
         private void Update()
         {
+            if(Current==Incident.Quiet || Current==Incident.Boss) return;
             if(!waves || !waves.IsWaveActive || !player || !player.IsAlive) { End(); return; }
             if(Time.deltaTime<=0) return;
             if(Current==Incident.Acid) Rain();
@@ -119,6 +120,11 @@ namespace PixelZombieSurvivor.Waves
 
         private void Deliver(float t)
         {
+            if(collected && t>=5)
+            {
+                if(aircraft.enabled) aircraft.enabled=rotor.enabled=escort.enabled=false;
+                return;
+            }
             bool truck=Current==Incident.Convoy;
             float x=landing.x+(t-2)*19;
             if(truck)

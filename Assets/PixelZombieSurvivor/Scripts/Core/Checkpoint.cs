@@ -95,7 +95,7 @@ namespace PixelZombieSurvivor.Core
         private bool Valid()
         {
             var db=GameDatabaseSO.Load();
-            if(operative<0 || operative>2 || version!=2 || wave<0 || sector!=wave/5%6 || money<0 || kills<0 ||
+            if(seed<0 || seed>10000000 || operative<0 || operative>2 || version!=2 || wave<0 || sector!=wave/5%6 || money<0 || kills<0 ||
                !(hp>0 && hp<=maximum && maximum<1000000) || !(shield>=0) ||
                !(Mathf.Abs(location.x)<21 && Mathf.Abs(location.y)<13) ||
                ranks==null || ranks.Length!=30 || choices==null || (choices.Length!=0 && choices.Length!=3) ||

@@ -254,6 +254,34 @@ class ProjectChecks(unittest.TestCase):
         for wave in range(1,31):
             self.assertTrue(any(e['minimumWave']<=wave for e in entries),wave)
 
+    def test_furniture(self):
+        path=resources/'Rooms.png'
+        meta=Path(str(path)+'.meta').read_text()
+        for value in ('nPOTScale: 0','filterMode: 0','enableMipMap: 0'):
+            self.assertIn(value,meta)
+        with Image.open(path) as sheet:
+            self.assertEqual(sheet.size,(144,96))
+            seen=set()
+            for i in range(6):
+                x,y=i%3*48,i//3*48
+                tile=sheet.crop((x,y,x+48,y+48))
+                l,t,r,b=tile.getbbox()
+                self.assertGreater(min(l,t,48-r,48-b),0)
+                seen.add(tile.tobytes())
+            self.assertEqual(len(seen),6)
+
+    def test_station(self):
+        definitions=[asset(refs[e['guid']]) for e in db['buildings']]
+        stations=[d for d in definitions if d['buildingType']==10]
+        self.assertEqual(len(stations),1)
+        station=stations[0]
+        self.assertEqual(station['m_Name'],'Building_Station')
+        self.assertEqual(station['turretRange'],5)
+        self.assertGreater(station['rangePerLevel'],0)
+        self.assertEqual(station['sellRefund'],.6)
+        with Image.open(resources/'Field.png') as sheet:
+            self.assertEqual(len({sheet.crop((x,96,x+32,128)).tobytes() for x in range(0,160,32)}),5)
+
     def test_field_equipment(self):
         waves=asset(root/'Data/WaveSettings.asset')
         self.assertTrue(0<waves['eliteChance']<1)

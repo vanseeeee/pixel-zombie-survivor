@@ -56,7 +56,7 @@ namespace PixelZombieSurvivor.Core
                 Hide();
                 return;
             }
-            if(game.IsPaused) return;
+            if(game.IsPaused || !game.WaveManager || !game.WaveManager.Events) return;
             clock+=Time.deltaTime;
             Vector2 p=(Vector2)game.Player.transform.position+Vector2.down*.42f;
             if(sector!=Sector.Instance.Index)
