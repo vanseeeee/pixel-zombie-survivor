@@ -294,7 +294,8 @@ class ProjectChecks(unittest.TestCase):
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('commanders.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('horde.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('field.py')],cwd=work,check=True)
-            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders','Horde','Field'})
+            subprocess.run([sys.executable,Path(__file__).resolve().with_name('rooms.py')],cwd=work,check=True)
+            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders','Horde','Field','Rooms'})
             for p in dest.glob('*.png'):
                 self.assertEqual(Image.open(p).tobytes(),Image.open(resources/p.name).tobytes())
 

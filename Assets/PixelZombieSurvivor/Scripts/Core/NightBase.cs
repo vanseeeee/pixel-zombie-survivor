@@ -124,6 +124,7 @@ namespace PixelZombieSurvivor.Core
             Put("Vignette",Detail(384,192,128,72),0,0,22).transform.localScale=new Vector3(7.5f,8,1);
             gameObject.AddComponent<Sector>();
             gameObject.AddComponent<NightWeather>();
+            gameObject.AddComponent<FieldLife>();
             gameObject.AddComponent<Combat.CombatEffects>();
         }
     }

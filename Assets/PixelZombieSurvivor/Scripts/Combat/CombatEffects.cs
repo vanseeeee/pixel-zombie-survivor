@@ -15,6 +15,12 @@ namespace PixelZombieSurvivor.Combat
         }
 
         private readonly Particle[] pool = new Particle[256];
+        private FieldLife life;
+        protected override void Awake()
+        {
+            base.Awake();
+            life=GetComponent<FieldLife>();
+        }
         private int cursor;
         private readonly System.Random noise = new System.Random();
         private float Unit() => (float)noise.NextDouble();
@@ -116,6 +122,7 @@ namespace PixelZombieSurvivor.Combat
         public void Impact(Vector3 p, bool flesh)
         {
             if(flesh && PlayerPrefs.GetInt("PZS.Blood",1)==0) return;
+            if(flesh && life) life.Spill(p);
             if(flesh)
             {
                 float size=.18f+Unit()*.3f;

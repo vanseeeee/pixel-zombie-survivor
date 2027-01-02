@@ -17,6 +17,12 @@ namespace PixelZombieSurvivor.Core
 
         private AudioSource source, environment;
         private int currentSector=-1;
+        private AudioClip staticClip, clickClip;
+        public void Radio(bool reply)
+        {
+            Play(staticClip,1,.28f);
+            Play(clickClip,reply?.82f:1,.3f);
+        }
         private readonly AudioClip[] beds=new AudioClip[6];
 
         public void SetMix(float effects,float ambience)
@@ -116,6 +122,8 @@ namespace PixelZombieSurvivor.Core
 
             for(int i=0;i<calls.Length;i++)
                 calls[i]=NoiseBurst("hostile_"+i,.16f+i*.02f,16-i,.4f,68+i*22);
+            staticClip=NoiseBurst("radio_static",.19f,14,.62f,370);
+            clickClip=Tone("radio_beep",.095f,1110,950,19,.32f);
             shotClip = NoiseBurst("sfx_shot", 0.085f, 42f, 0.85f, 130f);
             coinClip = Tone("sfx_coin", 0.10f, 1180f, 1560f, 26f, 0.5f);
             hurtClip = Tone("sfx_hurt", 0.16f, 180f, 90f, 16f, 0.8f);

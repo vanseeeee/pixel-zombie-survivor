@@ -10,7 +10,8 @@ namespace PixelZombieSurvivor.Core
         private readonly SpriteRenderer[] reflections = new SpriteRenderer[6];
         private readonly SpriteRenderer[] mist = new SpriteRenderer[12];
         private readonly SpriteRenderer[] rings = new SpriteRenderer[8];
-        private SpriteRenderer flash;
+        private SpriteRenderer flash,sky;
+        private float sun;
         private readonly SpriteRenderer[] beacons=new SpriteRenderer[4];
         private readonly Sprite[] shimmer=new Sprite[4];
         private NightBase scene;
@@ -59,6 +60,8 @@ namespace PixelZombieSurvivor.Core
                 Vector3 p=scene.puddles[i];
                 rings[i]=scene.Put("Ripple",NightBase.Cut(288,496,16,16),p.x,p.y,-37);
             }
+            sky=scene.Put("Daylight",RuntimeSprites.White,0,0,19);
+            sky.transform.localScale=new Vector3(46,27,1);
             flash=scene.Put("Lightning",RuntimeSprites.White,0,0,27);
             flash.transform.localScale=new Vector3(40,24,1);
             ApplyVisibility();
@@ -93,6 +96,10 @@ namespace PixelZombieSurvivor.Core
             var incident=GameManager.Instance.WaveManager.Events;
             bool acid=incident && incident.Current==Waves.Incident.Acid;
             bool dark=Waves.FieldEvents.Dark;
+            if(!GameManager.Instance.IsPaused) sun+=dt;
+            float day=sector<2 || sector==3 ? .5f-.5f*Mathf.Cos(sun*Mathf.PI/105) : 0;
+            sky.color=dark ? new Color(.03f,.06f,.12f,.28f) :
+                Color.Lerp(new Color(.05f,.1f,.2f,.055f),new Color(1,.79f,.49f,.14f),day);
             for(int i=0;i<4;i++)
             {
                 float pulse=.4f+.49f*Mathf.Pow(.5f+.5f*Mathf.Cos(5*t+i%2),3);
@@ -103,6 +110,7 @@ namespace PixelZombieSurvivor.Core
                 Color c=sector==0 ? amber : Sector.Instance.LightColor;
                 c.a=.62f+.1f*Mathf.Sin(13*t+i)+.06f*Mathf.Sin(33*t+i*3);
                 if(!FullLighting) c.a=.32f;
+                c.a*=1-.56f*day;
                 if(dark) c.a=.015f;
                 lights[i].color=c;
                 reflections[i].enabled=FullLighting && !dark;

@@ -43,7 +43,42 @@ namespace PixelZombieSurvivor.UI
         private Text reloadText;
         private Text inventoryText;
         private Text toastText;
-        private Text bannerText;
+        private Text bannerText,transmission;
+        private Coroutine radio;
+        private static readonly string[] Orders={
+            "Проверь связь. Как слышно?",
+            "Груз на подходе. Ищи парашют.",
+            "Сеть легла на семь секунд. Прикрой турели!",
+            "Кислотный фронт. Уходи с меток!",
+            "Колонна идёт по северной дороге.",
+            "Бегуны на периметре. Держи дистанцию.",
+            "Сотня целей. Береги патроны!",
+            "Тяжёлые цели. Сосредоточь огонь.",
+            "Крупный контакт. Следи за замахом!"};
+        private static readonly string[] Replies={
+            "Слышу чётко. Держу периметр.",
+            "Принял. Вижу борт.",
+            "Понял. Перехожу на резерв.",
+            "Принял. Меняю позицию.",
+            "Встречу у дороги.",
+            "Вижу их. Отхожу.",
+            "Принял. Огонь короткими.",
+            "Беру первого.",
+            "Вижу цель. Держите борт наготове."};
+
+        private IEnumerator RadioExchange(Incident plan)
+        {
+            yield return new WaitForSeconds(.65f);
+            for(int i=0;i<2;i++)
+            {
+                if(gameManager.State!=GameState.WaveActive) break;
+                AudioService.Instance?.Radio(i==1);
+                transmission.text=i==0 ? "ШТАБ   /   "+Orders[(int)plan] : "ДОЗОР   /   "+Replies[(int)plan];
+                yield return new WaitForSeconds(2.35f);
+            }
+            transmission.text=string.Empty;
+            radio=null;
+        }
         private Text buildHintText;
         private Text gameOverStatsText;
         private RectTransform crosshair;
@@ -159,6 +194,11 @@ namespace PixelZombieSurvivor.UI
             BuildCrosshair();
             BuildToast();
             BuildBanner();
+            transmission=UIFactory.CreateText("Radio",transform,"",15,UiTheme.Text,TextAnchor.MiddleCenter);
+            transmission.raycastTarget=false;
+            UIFactory.Anchor(transmission.rectTransform,new Vector2(.5f,0),new Vector2(.5f,0),
+                new Vector2(0,40),new Vector2(660,42));
+            transmission.gameObject.AddComponent<UnityEngine.UI.Shadow>().effectDistance=new Vector2(1,-2);
             BuildBuildHint();
             BuildCheatBadge();
             BuildInspectionPanel();
@@ -998,10 +1038,15 @@ namespace PixelZombieSurvivor.UI
             RefreshIntermission();
             ShowBanner($"ВОЛНА {waveNumber}   {FieldEvents.Label(waveManager.Forecast(waveNumber))}");
             AudioService.Instance?.PlayWaveStart();
+            if(radio!=null) StopCoroutine(radio);
+            radio=StartCoroutine(RadioExchange(waveManager.Forecast(waveNumber)));
         }
 
         private void HandleWaveCompleted(int waveNumber)
         {
+            if(radio!=null) StopCoroutine(radio);
+            transmission.text=string.Empty;
+            radio=null;
             RefreshWave();
             RefreshIntermission();
             ShowBanner($"ВОЛНА {waveNumber} ОЧИЩЕНА");

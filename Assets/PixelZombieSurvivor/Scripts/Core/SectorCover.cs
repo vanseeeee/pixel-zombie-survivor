@@ -8,11 +8,12 @@ namespace PixelZombieSurvivor.Core
     public sealed class SectorCover : DamageableBehaviour
     {
         private Vector2Int center;
-        private bool placed;
+        private bool placed,vehicle;
 
-        internal void Place(Vector2Int point, float hp)
+        internal void Place(Vector2Int point, float hp,bool car=false)
         {
             center=point;
+            vehicle=car;
             faction=Faction.Neutral;
             SetMaxHealth(hp);
             gameObject.AddComponent<BoxCollider2D>().size=new Vector2(1.94f,1.94f);
@@ -31,7 +32,8 @@ namespace PixelZombieSurvivor.Core
 
         protected override void OnDeath()
         {
-            CombatEffects.Instance?.Impact(transform.position,false);
+            if(vehicle) CombatEffects.Instance?.Blast(transform.position);
+            else CombatEffects.Instance?.Impact(transform.position,false);
             Remove();
         }
     }

@@ -52,6 +52,15 @@ namespace PixelZombieSurvivor.Core
             return null;
         }
 
+        private readonly Sprite[] furnishings=new Sprite[6];
+        private Sprite Furniture(int id)
+        {
+            if(!furnishings[id])
+                furnishings[id]=Sprite.Create(Resources.Load<Texture2D>("Rooms"),
+                    new Rect(id%3*48,48-id/3*48,48,48),Vector2.one*.5f,24,0,SpriteMeshType.FullRect);
+            return furnishings[id];
+        }
+
         private void CreateCover(int index,float[] saved)
         {
             foreach(var block in cover) if(block) block.Remove();
@@ -65,11 +74,14 @@ namespace PixelZombieSurvivor.Core
                 var root=new GameObject("Cover "+i);
                 root.transform.SetParent(transform,false);
                 root.transform.position=new Vector3(center.x,center.y);
-                var view=scene.Put("Cover art",Region(384,128+(index-1)*48,64,48),center.x,center.y,3);
+                int prop=index==1 && i%3==0 ? i%2 : index==2 && i%3!=1 ? 2+i%2 :
+                    index==4 && i%3!=2 ? 4+i%2 : -1;
+                var sprite=prop>=0 ? Furniture(prop) : Region(384,128+(index-1)*48,64,48);
+                var view=scene.Put("Cover art",sprite,center.x,center.y,3);
                 view.transform.SetParent(root.transform,true);
-                view.transform.localScale=new Vector3(.75f,1,1);
+                if(prop<0) view.transform.localScale=new Vector3(.75f,1,1);
                 var block=root.AddComponent<SectorCover>();
-                block.Place(center,index==3?90:180);
+                block.Place(center,index==3?90:180,prop==0 || prop==1);
                 if(restored) block.RestoreVitals(block.MaxHealth,saved[i]);
                 cover[i]=block;
             }
