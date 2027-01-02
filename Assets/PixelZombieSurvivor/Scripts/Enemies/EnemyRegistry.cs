@@ -107,7 +107,7 @@ namespace PixelZombieSurvivor.Enemies
                     if(squared>=radius*radius) continue;
                     if(squared<.00001f)
                     {
-                        force+=self.GetInstanceID()<other.GetInstanceID()?Vector2.left:Vector2.right;
+                        force+=self.GetEntityId().CompareTo(other.GetEntityId())<0?Vector2.left:Vector2.right;
                         continue;
                     }
                     float d=Mathf.Sqrt(squared);
