@@ -23,6 +23,21 @@ namespace PixelZombieSurvivor.Core
             bool ready=waves.AwaitingStart && db && db.Zombies.Count==8 && db.Buildings.Count==12 &&
                 db.Weapons.Count==6 && db.WaveSettings.Roster.Count==8 && inventory && inventory.CurrentWeapon!=null &&
                 Sector.Instance && Sector.Instance.Index==0 && FieldArt.Get(0);
+            if(ready)
+            {
+                var sector=Sector.Instance;
+                var weather=sector.GetComponent<NightWeather>();
+                ready=weather && weather.CheckYard(true);
+                // Exercise a full rotation before combat in this isolated startup check.
+                for(int i=1;i<=Sector.Names.Length && ready;i++)
+                {
+                    int next=i%Sector.Names.Length;
+                    yield return sector.Load(next);
+                    yield return null;
+                    ready=sector.Index==next && weather.CheckYard(next==0);
+                }
+                Debug.Log("[PLAYER-CHECK] sectors and lamp reflections="+ready);
+            }
             Debug.Log("[PLAYER-CHECK] ready="+ready);
             if(ready) waves.StartNextWave();
             frames=0;

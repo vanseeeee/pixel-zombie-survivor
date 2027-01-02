@@ -14,7 +14,7 @@
 
 ```sh
 python Tools/assemble_win64.py PixelZombieSurvivor-1.2-win64.zip /path/to/dotnet /path/to/tasks/netcore/bincore/csc.dll Builds/Portable
-python Tools/package_win64.py Builds/Portable Builds/PixelZombieSurvivor-2.0-dev-Win64.zip
+python Tools/package_win64.py Builds/Portable Builds/PixelZombieSurvivor-2.0-Outpost-Win64.zip
 ```
 
 ## Проверка установленного плеера
@@ -26,4 +26,4 @@ $process = Start-Process -FilePath '.\PixelZombieSurvivor.exe' -ArgumentList '-b
 if ($process.ExitCode -ne 0 -or !(Select-String -Path startup.txt -SimpleMatch 'result=PASS' -Quiet)) { throw 'Проверка запуска не пройдена' }
 ```
 
-Этот режим пропускает меню. Он проверяет наличие оружия, каталога, атласа, первой локации, готовность игрока, старт волны и появление врагов. При обычном запуске без аргументов игрок сам выбирает режим в меню.
+Этот режим пропускает меню. Он проверяет наличие оружия, каталога, атласа, готовность игрока, переход по всем шести секторам и возврат на базу, видимость военного окружения, соответствие шести пар ламп и отражений, старт волны и появление врагов. При обычном запуске без аргументов игрок сам выбирает режим в меню.
