@@ -4,7 +4,9 @@
 
 ## Запуск без редактора
 
-Распакуй весь архив `PixelZombieSurvivor-2.0-Outpost-Win64.zip` и открой `PixelZombieSurvivor.exe`. Оставь рядом папки и DLL. [Как устроена эта сборка](Tools/Win64.md) · [Журнал запуска](Tests/Win64-Startup.txt)
+Распакуй весь архив `PixelZombieSurvivor-2.0-Outpost-R2-Win64.zip` и открой `PixelZombieSurvivor.exe`. Оставь рядом папки и DLL. [Как устроена эта сборка](Tools/Win64.md) · [Журнал запуска](Tests/Win64-Startup.txt)
+
+Если уже установлена версия Outpost, закрой игру и замени только `PixelZombieSurvivor_Data/StreamingAssets/Outpost.png` файлом из Outpost R2. У машины теперь единая проекция кузова и колёс. Остальные файлы обеих сборок совпадают.
 
 ## Военная база · сектор 07
 

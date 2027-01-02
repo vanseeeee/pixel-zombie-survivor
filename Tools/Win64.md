@@ -14,7 +14,7 @@
 
 ```sh
 python Tools/assemble_win64.py PixelZombieSurvivor-1.2-win64.zip /path/to/dotnet /path/to/tasks/netcore/bincore/csc.dll Builds/Portable
-python Tools/package_win64.py Builds/Portable Builds/PixelZombieSurvivor-2.0-Outpost-Win64.zip
+python Tools/package_win64.py Builds/Portable Builds/PixelZombieSurvivor-2.0-Outpost-R2-Win64.zip
 ```
 
 ## Проверка установленного плеера
