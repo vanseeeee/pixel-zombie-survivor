@@ -320,6 +320,15 @@ class ProjectChecks(unittest.TestCase):
         with Image.open(path) as a:
             self.assertEqual(a.size,(512,512))
             self.assertEqual(a.mode,'RGBA')
+            truck=a.crop((0,0,144,96))
+            left,top,right,bottom=truck.getbbox()
+            self.assertGreater(min(left,top,144-right,96-bottom),0)
+            # Axles are 75 model units apart, projected at (0.8, 0.25).
+            # Both wheel hubs must be visible and aligned with the chassis.
+            for x,y in [(20,59),(80,78)]:
+                hub=truck.getpixel((x,y))
+                self.assertEqual(hub[3],255)
+                self.assertGreater(sum(hub[:3]),2*sum(truck.getpixel((x,y+5))[:3]))
             for x,y,w,h in [(0,0,144,96),(144,0,144,96),(0,96,96,96),
                             (288,0,112,80),(400,0,112,80),(192,96,64,64)]:
                 sprite=a.crop((x,y,x+w,y+h))

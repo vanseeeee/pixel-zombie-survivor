@@ -48,56 +48,157 @@ def star(x,y,r,c):
         pts.extend((round(x+l*math.sin(a)),round(y-l*math.cos(a))))
     poly(c,*pts,b=None)
 
-def wheel(x,y,r):
-    for i in (0,-5):
-        d.ellipse((x-r+i,y-r,x+r+i,y+r),black,ink,2)
-    for k in range(10):
-        a=math.pi*k/5
-        u,v=round((r-2)*math.sin(a))+x-5,round((r-2)*math.cos(a))+y
-        line('#30394a',u,v,u+2,v)
-    for j,c in [(7,steel),(5,ink),(3,olive)]:
-        d.ellipse((x-j-5,y-j,x+j-5,y+j),c)
-    line(edge,x-7,y-2,x-4,y-2)
+# Patrol 4x4. One orthographic projection for the axles, panels and glass.
+# X runs towards the grille, Y across the chassis and Z up from the road.
+def truck():
+    def project(x,y,z):
+        return round(4+.8*x+.6*y),round(66+.25*x-y/3-math.sqrt(119)*z/12)
 
-# A stripped patrol truck, dented passenger door, broken safety glass.
+    def pts(vertices):
+        return [v for point in vertices for v in project(*point)]
+
+    def face(c,*vertices,b=ink):
+        poly(c,*pts(vertices),b=b)
+
+    def seam(c,*vertices,w=1):
+        line(c,*pts(vertices),w=w)
+
+    def side(c,y,*xz,b=ink):
+        face(c,*[(x,y,z) for x,z in xz],b=b)
+
+    def tire(x,y):
+        def ring(r,offset):
+            return [(x+math.cos(a*math.pi/12)*r,y+offset,14+math.sin(a*math.pi/12)*r)
+                    for a in range(24)]
+        for t in range(11,-1,-1):
+            face(black if t==0 else '#101725',*ring(14,t))
+        for a,b in zip(ring(13,0)[::2],ring(13,9)[::2]):
+            seam('#293142',a,b,w=2)
+        for r,c in [(11,'#181e29'),(8,'#41494b'),(6,'#262c32'),(4,'#67664e')]:
+            face(c,*ring(r,0))
+        for a in ring(6,0)[::4]:
+            d.point(project(*a),'#88856b')
+
+    khaki='#585947'
+    moss='#434736'
+    dark='#2a302d'
+    rim='#909077'
+    lit='#b9ac84'
+    roof='#75735a'
+    glass='#102036'
+    sky='#355470'
+    # Offset contact shadow hugs both wheel tracks.
+    for offset,opacity in [(4,82),(0,173)]:
+        face((3,7,17,opacity),(0,-offset,0),(0,64,0),(119,64,0),
+             (119,13,0),(104,-offset,0),(18,-offset-2,0),b=None)
+    for axle in (21,96):
+        tire(axle,48)
+    side(black,5,(2,11),(2,29),(116,29),(116,11))
+    face(black,(117,0,10),(117,60,10),(117,60,24),(117,0,24))
+    for axle in (21,96):
+        tire(axle,-1)
+
+    # Hull and the paired wheel wells.
+    side(moss,0,(1,15),(1,45),(66,45),(82,31),(117,29),(117,15),
+         (114,15),(110,25),(105,30),(87,30),(82,25),(78,14),
+         (39,14),(35,25),(30,30),(12,30),(7,25),(3,15))
+    for a in (21,96):
+        arch=[(a-19,16),(a-15,26),(a-10,31),(a+10,31),(a+15,26),(a+19,16)]
+        side(dark,-2,*arch,*[(x,z-3) for x,z in reversed(arch)])
+        seam('#777960',*[(x,-2,z) for x,z in arch],w=1)
+    side(black,-2,(39,14),(77,14),(75,11),(41,11))
+    seam(edge,(40,-2,14),(76,-2,14))
+    side('#742f28',-1,(1,20),(5,20),(5,28),(1,28))
+    seam('#f36033',(1,-1,26),(5,-1,26))
+
+    # Rear quarter glass and two passenger doors. Follow the front pillar.
+    side(dark,0,(4,32),(4,44),(28,44),(28,32))
+    side(glass,0,(6,34),(6,42),(26,42),(26,34))
+    seam(sky,(7,0,40),(24,0,40))
+    for x in (10,22):
+        seam(black,(x,0,33),(x,0,44),w=2)
+    side(khaki,0,(30,32),(30,45),(53,45),(53,15),(40,15),(36,27))
+    side(khaki,0,(54,15),(54,45),(65,45),(80,31),(77,15))
+    for a,b,u in [(32,51,51),(56,65,75)]:
+        side(glass,0,(a,31),(a,43),(b,43),(u,31))
+        seam(sky,(a+1,0,40),(b-1,0,40))
+        seam(ink,(a,0,31),(u,0,31),w=2)
+        seam(ink,(a+1,0,27),(a+6,0,27),w=2)
+        seam(rim,(a+1,0,28),(a+5,0,28))
+    for x in (50,75):
+        for z in (18,29):
+            seam(dark,(x,0,z),(x+3,0,z),w=2)
+    face('#c5bb90',*[(65+math.sin(i*math.pi/5)*r,0,22+math.cos(i*math.pi/5)*r)
+                      for i in range(10) for r in [7 if i%2==0 else 3]],b=None)
+    seam('#453027',(39,0,23),(42,0,20),(48,0,21),w=2)
+    seam(ink,(42,0,41),(46,0,37),(43,0,34))
+    # Ribbed roof with rails along both sides.
+    face(roof,(0,0,46),(0,60,46),(66,60,46),(66,0,46))
+    seam(lit,(1,1,46),(1,59,46),(65,59,46))
+    for v in (13,24,35,46):
+        seam(moss,(7,v,46),(54,v,46),w=2)
+        seam(rim,(7,v+2,46),(54,v+2,46))
+    for v in (4,55):
+        for x in (6,34,56):
+            seam(ink,(x,v,46),(x,v,50),w=2)
+        seam(black,(2,v,50),(59,v,50),w=3)
+        seam('#73766b',(2,v,51),(59,v,51))
+    seam('#493828',(14,7,46),(20,13,46),(21,19,46),w=2)
+    seam('#503127',(39,32,46),(44,34,46),(48,30,46),w=2)
+
+    # Both panes belong to the same inclined plane.
+    def wind(y,t):
+        return (66+16*t,y,46-15*t)
+    face(black,wind(0,0),wind(60,0),wind(60,1),wind(0,1))
+    for a,b in [(2,29),(31,58)]:
+        face('#192c41',wind(a,.08),wind(b,.08),wind(b,.94),wind(a,.94))
+        seam(sky,wind(a+2,.16),wind(b-1,.16),w=2)
+        seam('#284561',wind(a+3,.22),wind(a+3,.65),w=2)
+        seam(ink,wind(a+6,.92),wind(b-3,.71))
+    for path in [[(3,.19)],[(6,.71),(8,.87)],[(26,.79)],[(20,.36),(24,.32),(23,.11)],
+                 [(16,.29),(11,.16)],[(10,.45),(4,.55)]]:
+        seam('#92b7cc',wind(14,.51),*[wind(*v) for v in path])
+    seam('#627e95',wind(10,.45),wind(11,.35),wind(19,.41),wind(19,.62),wind(13,.59))
+    # Hood, sloped down slightly toward the radiator.
+    def hood(x,y):
+        return (x,y,31-2*(x-82)/35)
+    face(roof,hood(82,0),hood(82,60),hood(117,60),hood(117,0))
+    seam(lit,hood(83,59),hood(116,59),hood(116,1))
+    for y in (9,51):
+        seam(moss,hood(85,y),hood(113,y),w=2)
+        seam(rim,hood(85,y+2),hood(113,y+2))
+    for x in (86,89,92,95):
+        seam(dark,hood(x,17),hood(x,43))
+    seam('#534233',hood(102,10),hood(104,15),hood(110,19),w=2)
+    # Headlamps, radiator, two towing eyes and a wraparound bumper.
+    def fascia(c,a,b,low,high,x=117):
+        face(c,(x,a,low),(x,b,low),(x,b,high),(x,a,high))
+    fascia(khaki,0,60,12,29)
+    fascia(ink,12,48,14,27)
+    for y in range(15,48,5):
+        seam('#757762',(117,y,15),(117,y,26))
+    for y in (1,49):
+        fascia(black,y,y+10,17,27)
+        fascia('#ad7940',y+1,y+9,19,26)
+        seam('#ffd678',(117,y+2,24),(117,y+7,24),w=2)
+        seam('#fff4ab',(117,y+3,25),(117,y+6,25))
+    face(steel,(116,-2,16),(116,62,16),(121,62,16),(121,-2,16))
+    fascia('#303746',-2,62,10,16,121)
+    side(black,-2,(111,10),(121,10),(121,16),(111,16))
+    seam('#7b8890',(112,-2,16),(121,-2,16),(121,62,16))
+    for y in (8,50):
+        fascia(black,y,y+4,9,14,121)
+    # Mirror on a short bracket.
+    seam(ink,(76,0,31),(76,-8,33),(76,-8,38),w=2)
+    side(steel,-8,(71,33),(79,33),(79,39),(71,39))
+    seam(edge,(72,-8,38),(78,-8,38))
+
 start(0,0,144,96)
-d.ellipse((1,59,142,94),(3,7,17,160))
-wheel(121,72,13)
-box(12,50,133,74,black)
-wheel(30,75,14)
-wheel(87,75,14)
-poly('#464939',7,28,25,9,83,10,102,40,130,45,138,58,136,68,99,68,92,57,72,57,63,69,41,69,35,57,12,57,7,53)
-poly('#76765e',7,27,24,7,78,7,89,16,75,28)
-line('#aaa17a',11,25,25,9,77,9)
-for i in range(3): line('#4a4937',20+i*17,23,29+i*17,13,35+i*17,13,w=2)
-poly(ink,72,26,89,15,104,39,86,46)
-poly('#1e3046',76,26,89,19,100,38,86,42,b=None)
-line('#6883a0',80,26,90,22,93,26)
-for p in [(80,26),(84,37),(96,37),(91,23),(87,32,93,31)]:
-    line('#87a2b3',89,32,*p)
-for i in (12,34,55):
-    box(i-2,28,i+18,57 if i==12 else 65,'#474837','#86856c')
-    box(i,31,i+16,46,ink,steel)
-    line('#243045',i+1,36,i+14,36)
-    line(ink,i+2,49,i+7,49,w=2)
-star(43,56,6,'#a1a182')
-line(ink,49,32,39,39,47,38,43,44)
-poly(olive,84,45,104,39,130,44,114,52)
-line('#9a9979',87,46,113,51,128,45)
-box(103,51,138,68,'#454736','#848569')
-for i in range(111,131,3):line(ink,i,54,i,65,w=2)
-for i in (105,131):
-    box(i,54,i+5,61,'#937146',sun)
-    line(cream,i+1,56,i+3,56)
-box(98,66,141,72,steel,edge)
-line(ink,62,54,67,51,76,51,87,53,92,57,w=2)
-box(71,39,80,46,steel,edge)
-for i in (11,29,53): box(i,10,i+2,29,black,edge)
-line(ink,13,10,69,10,w=3)
-line(edge,13,9,69,9)
-for p in [(38,17,43,19,47,17),(58,12,61,17,73,17),(26,48,32,53)]:
-    line('#4a3026',*p,w=3)
-end(750)
+truck()
+end(690)
+# Keep the rest of the atlas byte-identical to the first Outpost release.
+rng.seed(70931)
+rng.getrandbits(32*3335)
 
 # Tracked carrier with sloped plates, external fuel tanks, tow cable and cannon.
 start(144,0,144,96)
