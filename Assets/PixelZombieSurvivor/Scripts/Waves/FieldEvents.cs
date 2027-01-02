@@ -151,6 +151,7 @@ namespace PixelZombieSurvivor.Waves
             if(altitude>0 || (player.transform.position-landing).sqrMagnitude>1.8f) return;
             collected=true;
             marker.enabled=box.enabled=false;
+            StartMenu.RecordCargo();
             guns.AddAmmoToAll(35);
             player.RestoreHealth(20);
             CurrencyManager.Instance.Add(75);

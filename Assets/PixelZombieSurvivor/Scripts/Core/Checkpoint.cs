@@ -13,7 +13,7 @@ namespace PixelZombieSurvivor.Core
     {
         [Serializable] public struct Gun { public string id; public int clip,reserve,grade; public Kit mods,ammo; }
         [Serializable] public struct Structure { public string id; public Vector2Int cell; public int level,invested; public BuildingBase.Path branch; public float hp; }
-        public int seed,version,wave,sector,kills,money,equipped;
+        public int operative,seed,version,wave,sector,kills,money,equipped;
         public bool endless,expanded;
         public float hp,maximum,shield;
         public Vector3 location;
@@ -95,7 +95,7 @@ namespace PixelZombieSurvivor.Core
         private bool Valid()
         {
             var db=GameDatabaseSO.Load();
-            if(version!=2 || wave<0 || sector!=wave/5%6 || money<0 || kills<0 ||
+            if(operative<0 || operative>2 || version!=2 || wave<0 || sector!=wave/5%6 || money<0 || kills<0 ||
                !(hp>0 && hp<=maximum && maximum<1000000) || !(shield>=0) ||
                !(Mathf.Abs(location.x)<21 && Mathf.Abs(location.y)<13) ||
                ranks==null || ranks.Length!=30 || choices==null || (choices.Length!=0 && choices.Length!=3) ||
@@ -141,6 +141,7 @@ namespace PixelZombieSurvivor.Core
             var perks=p.GetComponent<PlayerBuffs>();
             var save=new Checkpoint
             {
+                operative=game.GetComponent<StartMenu>()?.Operative ?? 0,
                 seed=game.WaveManager.Seed,version=2,wave=game.WaveManager.CurrentWave,sector=Sector.Instance.Index,
                 kills=game.WaveManager.TotalKills,money=CurrencyManager.Instance.Balance,
                 equipped=inventory.CurrentIndex,endless=endless,expanded=GridManager.Instance.IsExpanded,

@@ -402,6 +402,7 @@ namespace PixelZombieSurvivor.Enemies
 
         protected override void OnDeath()
         {
+            StartMenu.RecordEnemy(role,isElite);
             EnemyRegistry.Unregister(this);
             if (bodyCollider != null) bodyCollider.enabled = false;
             if (body != null) body.simulated = false;

@@ -4,7 +4,7 @@ using PixelZombieSurvivor.Waves;
 
 namespace PixelZombieSurvivor.Core
 {
-    public sealed class StartMenu : MonoBehaviour
+    public sealed partial class StartMenu : MonoBehaviour
     {
         private GameManager game;
         private Canvas canvas;
@@ -77,6 +77,7 @@ namespace PixelZombieSurvivor.Core
                 if(Button("Продолжить") && saved!=null) Launch(saved.endless,saved);
                 GUI.enabled=true;
                 if(Button("Бесконечный режим")) Launch(true);
+                if(Button("Убежище")) page=4;
                 if(Button("Достижения")) page=1;
                 if(Button("Статистика")) page=2;
                 if(Button("Настройки")) page=3;
@@ -96,6 +97,9 @@ namespace PixelZombieSurvivor.Core
                     GUILayout.Label("Всего убийств   "+PlayerPrefs.GetInt("PZS.Kills",0));
                     GUILayout.Label("Начато забегов   "+PlayerPrefs.GetInt("PZS.Runs",0));
                 }
+                if(page==4) ShelterMenu();
+                if(page==5) Challenges();
+                if(page==6) Encyclopedia();
                 if(page==3)
                 {
                     settingsScroll=GUILayout.BeginScrollView(settingsScroll,GUILayout.Height(320));
@@ -138,7 +142,7 @@ namespace PixelZombieSurvivor.Core
                     PlayerPrefs.SetInt("PZS.FPS",fps);
                     Application.targetFrameRate=fps;
                     PlayerPrefs.Save();
-                    page=0;
+                    page=page>=5 ? 4 : 0;
                 }
             }
             GUILayout.EndArea();
@@ -152,12 +156,13 @@ namespace PixelZombieSurvivor.Core
             if(old!=next) PlayerPrefs.SetInt(key,next?1:0);
         }
 
-        private static bool Button(string text) => GUILayout.Button(text,GUILayout.Height(46));
+        private static bool Button(string text) => GUILayout.Button(text,GUILayout.Height(39));
 
 
         private int lastKills;
         private void Record(int wave)
         {
+            Bank(wave);
             PlayerPrefs.SetInt("PZS.Record",Mathf.Max(wave,PlayerPrefs.GetInt("PZS.Record",0)));
             PlayerPrefs.Save();
         }
@@ -206,6 +211,7 @@ namespace PixelZombieSurvivor.Core
                 Checkpoint.Clear();
                 PlayerPrefs.SetInt("PZS.Runs",PlayerPrefs.GetInt("PZS.Runs",0)+1);
             }
+            BeginShelterRun(resume);
             game.StateChanged+=OnState;
             game.WaveManager.ReadyForNextWave+=OnReady;
             game.WaveManager.WaveCompleted+=Record;
