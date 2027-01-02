@@ -2,11 +2,23 @@ using UnityEngine;
 
 namespace PixelZombieSurvivor.Data
 {
+    public enum ZombieRole { Custom, Walker, Runner, Brute, Spitter, Bomb, Shield, Digger, Necro }
+
     /// <summary>Base zombie archetype. Wave multipliers are applied at runtime.</summary>
     [CreateAssetMenu(fileName = "Zombie_New", menuName = "Pixel Zombie Survivor/Zombie Data")]
     public sealed class ZombieDataSO : ScriptableObject
     {
         [Header("Identity")]
+        [SerializeField] private ZombieRole role;
+        [SerializeField, Min(.05f)] private float windup=.2f;
+        [SerializeField, Min(.1f)] private float explosionRadius=2.5f;
+        [SerializeField, Min(.1f)] private float digDelay=1.4f;
+
+        public ZombieRole Role => role;
+        public float Windup => Mathf.Max(.05f,windup);
+        public float ExplosionRadius => Mathf.Max(.1f,explosionRadius);
+        public float DigDelay => Mathf.Max(.1f,digDelay);
+
         [SerializeField] private string displayName = "Zombie";
         [SerializeField] private Sprite sprite;
         [SerializeField] private Color tint = Color.white;

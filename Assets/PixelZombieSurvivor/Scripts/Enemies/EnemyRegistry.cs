@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PixelZombieSurvivor.Core;
+using PixelZombieSurvivor.Data;
 using UnityEngine;
 
 namespace PixelZombieSurvivor.Enemies
@@ -52,7 +53,17 @@ namespace PixelZombieSurvivor.Enemies
             }
         }
 
+        private enum Filter { All, Zombies, Shields }
+
+        internal static Zombie NearestZombie(Vector2 position,float maxRange)
+            => Closest(position,maxRange,Filter.Zombies) as Zombie;
+
         public static DamageableBehaviour FindNearest(Vector2 position, float maxRange)
+            => Closest(position,maxRange,Filter.All);
+
+        internal static Zombie ShieldNear(Vector2 position) => Closest(position,2.4f,Filter.Shields) as Zombie;
+
+        private static DamageableBehaviour Closest(Vector2 position,float maxRange,Filter filter)
         {
             Reindex();
             DamageableBehaviour nearest=null;
@@ -66,6 +77,11 @@ namespace PixelZombieSurvivor.Enemies
                 foreach(var enemy in bucket)
                 {
                     if(!enemy || !enemy.IsAlive || enemy.Faction!=Faction.Enemy) continue;
+                    if(filter!=Filter.All)
+                    {
+                        if(!(enemy is Zombie z)) continue;
+                        if(filter==Filter.Shields && (!z.Data || z.Data.Role!=ZombieRole.Shield)) continue;
+                    }
                     float distance=((Vector2)enemy.transform.position-position).sqrMagnitude;
                     if(distance<best) { best=distance; nearest=enemy; }
                 }

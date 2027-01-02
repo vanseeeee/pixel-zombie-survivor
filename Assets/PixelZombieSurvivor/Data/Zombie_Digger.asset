@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 811acedf1935e5242bfb5a5ac2493b71, type: 3}
   m_Name: "Zombie_Digger"
   m_EditorClassIdentifier: Assembly-CSharp::PixelZombieSurvivor.Data.ZombieDataSO
+  digDelay: 1.4
+  role: 7
+  windup: 0.25
   displayName: "Копатель"
   sprite: {fileID: 21300000, guid: 4101ab86e936d824f8abafe248a1b002, type: 3}
   tint: {r: 1, g: 1, b: 1, a: 1}

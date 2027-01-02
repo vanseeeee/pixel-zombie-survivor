@@ -396,7 +396,7 @@ namespace PixelZombieSurvivor.Waves
         private void SpawnZombieAt(int waveNumber, Vector3 position, ZombieDataSO forced=null)
         {
             ZombieDataSO zombieData = forced ? forced : settings.PickZombie(waveNumber);
-            if(zombieData && zombieData.name=="Zombie_Digger" && player)
+            if(zombieData && zombieData.Role==ZombieRole.Digger && player)
                 position=player.transform.position+(Vector3)(UnityEngine.Random.insideUnitCircle.normalized*3);
             if (zombieData == null)
             {

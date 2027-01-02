@@ -221,6 +221,22 @@ class ProjectChecks(unittest.TestCase):
             for box in [(384,0,512,128),(0,384,256,448)]:
                 self.assertTrue(sheet.crop(box).getbbox())
 
+    def test_enemy_roles(self):
+        names=['Walker','Runner','Brute','Spitter','Bomb','Shield','Digger','Necro']
+        self.assertEqual({refs[z['guid']].stem for z in db['zombies']},{'Zombie_'+n for n in names})
+        for i,name in enumerate(names,1):
+            values=asset(root/'Data'/('Zombie_'+name+'.asset'))
+            self.assertEqual(values['role'],i)
+            self.assertGreater(values['windup'],0)
+            self.assertEqual(bool(values['rangedAttack']),name=='Spitter')
+            if name=='Bomb':
+                self.assertGreater(values['explosionRadius'],values['attackRange'])
+                self.assertGreaterEqual(values['windup'],.65)
+            elif name=='Digger':
+                self.assertGreaterEqual(values['digDelay'],1)
+            else:
+                self.assertLessEqual(values['windup']+3/values['attackFramesPerSecond'],values['attackCooldown'])
+
     def test_horde(self):
         path=resources/'Horde.png'
         meta=Path(str(path)+'.meta').read_text()

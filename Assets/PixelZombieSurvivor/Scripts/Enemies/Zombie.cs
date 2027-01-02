@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using PixelZombieSurvivor.Building;
 using PixelZombieSurvivor.Combat;
 using PixelZombieSurvivor.Core;
@@ -18,7 +17,7 @@ namespace PixelZombieSurvivor.Enemies
     [RequireComponent(typeof(Collider2D))]
     public sealed partial class Zombie : DamageableBehaviour
     {
-        private static readonly List<Zombie> ActiveZombies = new List<Zombie>();
+        private static readonly int[] costumes=new int[9];
 
         [Header("References")]
         [SerializeField] private Rigidbody2D body;
@@ -43,12 +42,13 @@ namespace PixelZombieSurvivor.Enemies
         private float nextAttackTime;
         private float nextRetargetTime;
         private Vector3 visualBasePosition;
-        private int artRow;
+        private HordeArt art;
+        private ZombieRole role;
+        public bool IsTargetable => isActiveAndEnabled && IsAlive && emergeAt<=0;
         private float bobSeed;
-        private SpriteRenderer headGear,eyeLight,contactShadow;
+        private SpriteRenderer eyeLight,contactShadow;
         private float arrived;
-        private int variant;
-        private const float BodyScale=1.38f;
+        private const float RiseDuration=.18f;
 
         private SpriteRenderer DetailLayer(string label,int order)
         {
@@ -61,9 +61,8 @@ namespace PixelZombieSurvivor.Enemies
 
         private void Dress()
         {
-            if(!headGear)
+            if(!eyeLight)
             {
-                headGear=DetailLayer("Salvaged gear",1);
                 eyeLight=DetailLayer("Eye glow",2);
                 eyeLight.sprite=NightBase.Cut(384,208,128,80);
                 var shadow=transform.Find("Shadow");
@@ -76,17 +75,16 @@ namespace PixelZombieSurvivor.Enemies
                     shadow.localScale=new Vector3(.35f,.2f,1);
                 }
             }
-            arrived=Time.time+(artRow==7?1.4f:0);
-            variant=(variant+1+Mathf.Abs(GetInstanceID()%2))%3;
-            headGear.sprite=NightBase.Detail(48+((artRow+variant*3)%8)*24,320,24,16);
-            headGear.enabled=variant!=0 && artRow!=8;
-            eyeLight.enabled=artRow!=7;
-            if(contactShadow) contactShadow.enabled=artRow!=7;
-            visual.transform.localScale=Vector3.one*BodyScale;
+            arrived=Time.time;
+            int variant=costumes[(int)role]^=1;
+            art=HordeArt.Get(role,variant);
+            visual.flipX=player && player.transform.position.x<transform.position.x;
+            visual.transform.localScale=Vector3.one;
+            eyeLight.enabled=role!=ZombieRole.Digger;
+            if(contactShadow) contactShadow.enabled=role!=ZombieRole.Digger;
             UpdateVisuals();
         }
         private bool moving;
-        private bool attackPlaying;
 
         public ZombieDataSO Data => data;
 
@@ -112,19 +110,9 @@ namespace PixelZombieSurvivor.Enemies
             database = GameDatabaseSO.Load();
         }
 
-        private void OnEnable()
-        {
-            if (!ActiveZombies.Contains(this))
-            {
-                ActiveZombies.Add(this);
-            }
-
-            EnemyRegistry.Register(this);
-        }
-
         private void OnDisable()
         {
-            ActiveZombies.Remove(this);
+            ResetStrike();
             EnemyRegistry.Unregister(this);
         }
 
@@ -140,25 +128,18 @@ namespace PixelZombieSurvivor.Enemies
             Revive();
             nextAttackTime = 0;
             chilledUntil = 0;
-            moving = attackPlaying = false;
+            moving = false;
             bodyCollider.enabled = true;
-            if(visual) visual.transform.localScale=Vector3.one;
             player = playerTarget;
             waveManager = ownerWaveManager;
             data = zombieData;
-            artRow = data == null ? 0 : data.name switch
-            {
-                "Zombie_Walker" => 1, "Zombie_Runner" => 2,
-                "Zombie_Brute" => 3, "Zombie_Spitter" => 4,
-                "Zombie_Bomb" => 5, "Zombie_Shield" => 6, "Zombie_Digger" => 7, "Zombie_Necro" => 8, _ => 0
-            };
-
             if (data == null)
             {
                 Debug.LogError("Zombie initialized without ZombieDataSO.", this);
                 return;
             }
 
+            role=data.Role;
             SetMaxHealth(data.MaxHealth * Mathf.Max(0.1f, healthMultiplier), true);
             moveSpeed = data.MoveSpeed * Mathf.Max(0.1f, speedMultiplier);
             attackDamage = data.Damage * Mathf.Max(0.1f, damageMultiplier);
@@ -173,13 +154,14 @@ namespace PixelZombieSurvivor.Enemies
             transform.localScale = Vector3.one * data.Scale;
             Dress();
             SpawnSpecialist();
+            if(IsTargetable) EnemyRegistry.Register(this);
             ChooseTarget();
 
-            if (animator != null)
+            PlayWalkAnimation();
+            if(art!=null)
             {
-                animator.Completed -= HandleAttackAnimationCompleted;
-                animator.Completed += HandleAttackAnimationCompleted;
-                PlayWalkAnimation();
+                animator?.Pause();
+                visual.sprite=art.Rise[0];
             }
         }
 
@@ -191,7 +173,13 @@ namespace PixelZombieSurvivor.Enemies
             }
 
             if (Underground()) return;
-            if (artRow==8 && Time.time>=nextRaise)
+            if (art!=null && Time.time-arrived<RiseDuration)
+            {
+                visual.sprite=art.Rise[Time.time-arrived<RiseDuration*.5f ? 0 : 1];
+                return;
+            }
+            if (UpdateStrike()) return;
+            if (role==ZombieRole.Necro && Time.time>=nextRaise && waveManager)
             {
                 nextRaise=Time.time+6;
                 waveManager.RaiseFallen();
@@ -210,22 +198,13 @@ namespace PixelZombieSurvivor.Enemies
             }
 
             float distance = Vector2.Distance(transform.position, targetTransform.position);
-            float range = target is SectorCover ? Mathf.Max(data.AttackRange,2.4f) : target is BuildingBase
-                ? Mathf.Max(data.AttackRange,.55f+.4f*data.Scale) : data.AttackRange;
-            if (distance <= range)
+            FaceDirection(targetTransform.position-transform.position);
+            moving=distance>Reach(target);
+            if(!moving && Time.time>=nextAttackTime)
             {
-                moving = false;
-                if (TryAttack())
-                {
-                    PlayAttackAnimation();
-                }
+                BeginStrike();
+                return;
             }
-            else
-            {
-                moving = true;
-                FaceDirection((Vector2)(targetTransform.position - transform.position));
-            }
-
             UpdateAnimation();
         }
 
@@ -296,7 +275,7 @@ namespace PixelZombieSurvivor.Enemies
             if (nearestBuilding != null && nearestBuilding.IsAlive)
             {
                 float buildingDistance = ((Vector2)nearestBuilding.transform.position - (Vector2)transform.position).sqrMagnitude;
-                bool detour = nearestBuilding.IsWall && artRow!=3 && artRow!=5 && bestTransform &&
+                bool detour = nearestBuilding.IsWall && role!=ZombieRole.Brute && role!=ZombieRole.Bomb && bestTransform &&
                     GridManager.Instance && GridManager.Instance.TryPlayerApproach(transform.position,bestTransform.position,out _);
                 if (!detour && buildingDistance < bestDistance)
                 {
@@ -309,34 +288,11 @@ namespace PixelZombieSurvivor.Enemies
             targetTransform = bestTransform;
         }
 
-        private bool TryAttack()
+        private float Reach(IDamageable victim)
         {
-            if (Time.time < nextAttackTime || target == null || !target.IsAlive)
-            {
-                return false;
-            }
-
-            AudioService.Instance?.PlayHostile(artRow);
-            if(artRow==5) { Explode(); return false; }
-            nextAttackTime = Time.time + data.AttackCooldown;
-            Vector2 direction = targetTransform != null
-                ? ((Vector2)targetTransform.position - (Vector2)transform.position).normalized
-                : Vector2.right;
-
-            if (data.RangedAttack)
-            {
-                FireAcid(direction);
-                return true;
-            }
-
-            target.TakeDamage(new DamageInfo(
-                attackDamage,
-                transform.position,
-                direction,
-                Faction.Enemy,
-                gameObject));
-
-            return true;
+            if(victim is SectorCover) return Mathf.Max(data.AttackRange,2.4f);
+            if(victim is BuildingBase) return Mathf.Max(data.AttackRange,.55f+.4f*data.Scale);
+            return data.AttackRange;
         }
 
         private void FireAcid(Vector2 direction)
@@ -366,7 +322,7 @@ namespace PixelZombieSurvivor.Enemies
 
         private void UpdateAnimation()
         {
-            if (animator == null || !animator.HasFrames || attackPlaying)
+            if (animator == null || !animator.HasFrames)
             {
                 return;
             }
@@ -388,37 +344,14 @@ namespace PixelZombieSurvivor.Enemies
                 return;
             }
 
-            Sprite[] walkFrames = artRow == 0 ? data.WalkFrames : NightBase.Clip(artRow,2,8);
+            Sprite[] walkFrames = art==null ? data.WalkFrames : art.Walk;
             if (walkFrames == null || walkFrames.Length == 0)
             {
                 return;
             }
 
-            attackPlaying = false;
             animator.Configure(walkFrames, data.WalkFramesPerSecond, true);
             animator.Play();
-        }
-
-        private void PlayAttackAnimation()
-        {
-            if (animator == null || data == null)
-            {
-                return;
-            }
-
-            Sprite[] attackFrames = artRow == 0 ? data.AttackFrames : NightBase.Clip(artRow,10,6);
-            if (attackFrames == null || attackFrames.Length == 0)
-            {
-                return;
-            }
-
-            attackPlaying = true;
-            animator.Configure(attackFrames, data.AttackFramesPerSecond, false);
-        }
-
-        private void HandleAttackAnimationCompleted()
-        {
-            PlayWalkAnimation();
         }
 
         private void UpdateVisuals()
@@ -429,19 +362,15 @@ namespace PixelZombieSurvivor.Enemies
             }
 
             float bob = moving ? Mathf.Sin(Time.time * walkBobSpeed + bobSeed) * walkBobAmplitude : 0f;
-            float rise=Mathf.SmoothStep(0,1,(Time.time-arrived)/.23f);
-            float pulse=.5f+.5f*Mathf.Sin(Time.time*(artRow==5?10:4)+bobSeed);
-            visual.transform.localScale=new Vector3(BodyScale,BodyScale*(.12f+.88f*rise),1);
-            visual.transform.localPosition=visualBasePosition+Vector3.up*(bob-.66f*(1-rise));
+            bool bomb=role==ZombieRole.Bomb;
+            float pulse=.5f+.5f*Mathf.Sin(Time.time*(bomb?10:4)+bobSeed);
+            visual.transform.localPosition=visualBasePosition+Vector3.up*bob;
             float side=visual.flipX?-1:1;
-            float offset=artRow==2 ? .21f : 0;
-            headGear.flipX=visual.flipX;
-            headGear.transform.localScale=Vector3.one*.73f;
-            headGear.transform.localPosition=new Vector3(offset*side,.49f,0);
-            eyeLight.transform.localPosition=new Vector3((offset+.08f)*side,.24f,0);
-            eyeLight.transform.localScale=Vector3.one*(artRow==5 ? .12f+pulse*.22f : .11f);
-            eyeLight.color=artRow==4 ? new Color(.57f,1,.05f,.52f) :
-                artRow==5 ? new Color(1,.08f,.01f,.43f+pulse*.41f) : new Color(1,.78f,.22f,.33f+pulse*.15f);
+            float offset=role==ZombieRole.Runner ? .23f : .04f;
+            eyeLight.transform.localPosition=new Vector3(offset*side,role==ZombieRole.Runner ? .28f : .43f,0);
+            eyeLight.transform.localScale=Vector3.one*(bomb ? .12f+pulse*.16f : .1f);
+            eyeLight.color=role==ZombieRole.Spitter ? new Color(.57f,1,.05f,.52f) :
+                bomb ? new Color(1,.08f,.01f,.43f+pulse*.41f) : new Color(1,.42f,.22f,.33f+pulse*.15f);
         }
 
         private void FaceDirection(Vector2 direction)
@@ -453,37 +382,16 @@ namespace PixelZombieSurvivor.Enemies
         }
 
         public static Zombie FindNearest(Vector2 position, float maxRange)
-        {
-            Zombie nearest = null;
-            float bestSqrDistance = maxRange * maxRange;
-
-            for (int i = 0; i < ActiveZombies.Count; i++)
-            {
-                Zombie zombie = ActiveZombies[i];
-                if (zombie == null || !zombie.IsAlive)
-                {
-                    continue;
-                }
-
-                float sqrDistance = ((Vector2)zombie.transform.position - position).sqrMagnitude;
-                if (sqrDistance < bestSqrDistance)
-                {
-                    bestSqrDistance = sqrDistance;
-                    nearest = zombie;
-                }
-            }
-
-            return nearest;
-        }
+            => EnemyRegistry.NearestZombie(position,maxRange);
 
         protected override void OnDeath()
         {
-            ActiveZombies.Remove(this);
             EnemyRegistry.Unregister(this);
             if (bodyCollider != null) bodyCollider.enabled = false;
             if (body != null) body.simulated = false;
             if (animator != null) animator.Pause();
 
+            ResetStrike();
             if(eyeLight) eyeLight.enabled=false;
             DropCoins();
             StartCoroutine(Collapse());
@@ -495,21 +403,13 @@ namespace PixelZombieSurvivor.Enemies
             {
                 if(visual)
                 {
-                    visual.transform.localScale=new Vector3(BodyScale*(1+elapsed),BodyScale*(1-elapsed*4),1);
-                    visual.transform.localPosition=visualBasePosition+Vector3.down*(elapsed*2.7f);
+                    if(art!=null) visual.sprite=art.Fall[Mathf.Min(3,(int)(elapsed/.06f))];
+                    else visual.transform.localScale=new Vector3(1+elapsed,1-elapsed*4,1);
                 }
                 yield return null;
             }
             if(PoolService.Instance) PoolService.Instance.Despawn(gameObject);
             else Destroy(gameObject);
-        }
-
-        private void OnDestroy()
-        {
-            if (animator != null)
-            {
-                animator.Completed -= HandleAttackAnimationCompleted;
-            }
         }
 
         private void DropCoins()

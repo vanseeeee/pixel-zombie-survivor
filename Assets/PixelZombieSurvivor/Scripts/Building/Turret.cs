@@ -44,7 +44,8 @@ namespace PixelZombieSurvivor.Building
             int level = Mathf.Max(1, building.Level);
             float range = data.GetTurretRange(level)*(1+.15f*Player.PlayerBuffs.Rank(Player.BuffType.Radar));
 
-            if (Time.time >= nextRetargetTime || target == null || !target.IsAlive)
+            if (Time.time >= nextRetargetTime || !target || !target.isActiveAndEnabled ||
+                !target.IsAlive || (target is Zombie zombie && !zombie.IsTargetable))
             {
                 target = EnemyRegistry.FindNearest(transform.position, range);
                 nextRetargetTime = Time.time + retargetInterval;

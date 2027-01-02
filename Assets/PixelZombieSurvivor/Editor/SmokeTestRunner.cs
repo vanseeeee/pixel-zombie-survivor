@@ -603,9 +603,29 @@ namespace PixelZombieSurvivor.Editor
                 z.Initialize(game.Player,game.WaveManager,data,1,1,1,1);
                 var body = instance.GetComponent<Rigidbody2D>();
                 Check(instance==first && z.IsAlive && body.simulated && body.position==(Vector2)spawn &&
-                    instance.GetComponent<Collider2D>().enabled==(data.name!="Zombie_Digger"),
+                    instance.GetComponent<Collider2D>().enabled==(data.Role!=ZombieRole.Digger),
                     "Pooled enemy resets physics and contact state for "+data.name);
+                bool buried=data.Role==ZombieRole.Digger;
+                var visual=instance.transform.Find("Visual").GetComponent<SpriteRenderer>();
+                Check(visual.sprite.texture.name=="Horde" && visual.enabled!=buried,"Atlas and visibility for "+data.name);
+                Check(z.IsTargetable!=buried && (EnemyRegistry.FindNearest(spawn,1f)==z)!=buried &&
+                    (Zombie.FindNearest(spawn,1f)==z)!=buried,"Hidden enemies are excluded from targeting");
+                int CueCount()
+                {
+                    int count=0;
+                    foreach(var cue in instance.GetComponentsInChildren<SpriteRenderer>(true))
+                        if(cue.name=="Enemy warning" && cue.enabled) count++;
+                    return count;
+                }
+                Check(CueCount()==(buried?2:0),"No stale warnings for "+data.name);
+                if(data.Role==ZombieRole.Bomb || data.Role==ZombieRole.Spitter)
+                {
+                    var start=typeof(Zombie).GetMethod("BeginStrike",BindingFlags.Instance | BindingFlags.NonPublic);
+                    start.Invoke(z,null);
+                    Check(z.IsAlive && CueCount()==(data.Role==ZombieRole.Bomb?2:1),"Visible wind-up for "+data.name);
+                }
                 pool.Despawn(instance);
+                Check(CueCount()==0,"No active warning after despawn");
                 Check(!instance.activeSelf && EnemyRegistry.CountHostiles()==0,"No inactive enemies in registry");
             }
         }

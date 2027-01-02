@@ -43,7 +43,7 @@ namespace PixelZombieSurvivor.Core
             walkers=new SpriteRenderer[4];
             var scene=Sector.Instance.GetComponent<NightBase>();
             for(int i=0;i<walkers.Length;i++)
-                walkers[i]=scene.Put("Patrol",NightBase.Clip(1,2,8)[0],0,0,8);
+                walkers[i]=scene.Put("Patrol",HordeArt.Get(Data.ZombieRole.Walker,0).Walk[0],0,0,8);
         }
 
         private void Update()
@@ -53,7 +53,7 @@ namespace PixelZombieSurvivor.Core
             {
                 float t=Time.unscaledTime;
                 walkers[i].transform.position=new Vector3(Mathf.Repeat(i*9+t*.82f,38)-19,6-i*4);
-                walkers[i].sprite=NightBase.Clip(i%4+1,2,8)[(int)(t*7+i)%8];
+                walkers[i].sprite=HordeArt.Get((Data.ZombieRole)(i+1),i%2).Walk[(int)(t*7+i)%8];
             }
         }
 

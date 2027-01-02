@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 811acedf1935e5242bfb5a5ac2493b71, type: 3}
   m_Name: Zombie_Walker
   m_EditorClassIdentifier: Assembly-CSharp::PixelZombieSurvivor.Data.ZombieDataSO
+  role: 1
+  windup: 0.19
   displayName: "\u0425\u043E\u0434\u043E\u043A"
   sprite: {fileID: 21300000, guid: 4101ab86e936d824f8abafe248a1b002, type: 3}
   tint: {r: 1, g: 1, b: 1, a: 1}
