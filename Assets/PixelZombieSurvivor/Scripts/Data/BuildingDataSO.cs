@@ -7,7 +7,7 @@ namespace PixelZombieSurvivor.Data
         Turret = 0,
         MoneyGenerator = 1,
         RepairStation = 2,
-        Wall = 3, Fence = 4, Flame = 5, Mine = 6, Frost = 7, Rocket = 8, Drone = 9
+        Wall = 3, Fence = 4, Flame = 5, Mine = 6, Frost = 7, Rocket = 8, Drone = 9, Station = 10
     }
 
     /// <summary>
@@ -148,6 +148,8 @@ namespace PixelZombieSurvivor.Data
                 case BuildingType.Rocket:
                 case BuildingType.Turret:
                     return $"HP {maxHealth:0}  •  УРОН {turretDamage:0.#}  •  ТЕМП {turretFireRate:0.#}/с  •  РАДИУС {turretRange:0.#}";
+                case BuildingType.Station:
+                    return $"HP {maxHealth:0}  •  РАДИУС {turretRange:0.#}";
                 case BuildingType.MoneyGenerator:
                     return $"HP {maxHealth:0}  •  {generatorCoinAmount} МОНЕТ / {generatorInterval:0.#}с";
                 case BuildingType.Drone:

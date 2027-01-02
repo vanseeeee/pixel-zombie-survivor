@@ -12,7 +12,7 @@ namespace PixelZombieSurvivor.Core
     public sealed class Checkpoint
     {
         [Serializable] public struct Gun { public string id; public int clip,reserve,grade; public Kit mods,ammo; }
-        [Serializable] public struct Structure { public string id; public Vector2Int cell; public int level,invested; public float hp; }
+        [Serializable] public struct Structure { public string id; public Vector2Int cell; public int level,invested; public BuildingBase.Path branch; public float hp; }
         public int seed,version,wave,sector,kills,money,equipped;
         public bool endless,expanded;
         public float hp,maximum,shield;
@@ -121,7 +121,7 @@ namespace PixelZombieSurvivor.Core
             {
                 var data=Lookup(db.Buildings,b.id);
                 if(!data || !cells.Add(b.cell) || !GridManager.Instance.IsInsideFullArena(b.cell) ||
-                   b.level<1 || b.level>data.MaxLevel || b.invested<0 || !(b.hp>0 && b.hp<=data.GetMaxHealth(b.level))) return false;
+                   b.level<1 || b.level>data.MaxLevel || b.invested<0 || (uint)b.branch>2 || (b.level<2 && b.branch!=BuildingBase.Path.None) || !(b.hp>0 && b.hp<=data.GetMaxHealth(b.level))) return false;
             }
             return true;
         }
@@ -151,7 +151,7 @@ namespace PixelZombieSurvivor.Core
                 save.guns.Add(new Gun{id=gun.Data.name,clip=gun.Clip,reserve=gun.Reserve,grade=gun.Grade,mods=gun.Mods,ammo=gun.Ammo});
             foreach(var b in BuildingBase.Active)
                 if(b && b.HasCell && b.IsAlive)
-                    save.buildings.Add(new Structure{id=b.Data.name,cell=b.Cell,level=b.Level,invested=b.InvestedCoins,hp=b.CurrentHealth});
+                    save.buildings.Add(new Structure{id=b.Data.name,cell=b.Cell,level=b.Level,branch=b.Branch,invested=b.InvestedCoins,hp=b.CurrentHealth});
             string json=JsonUtility.ToJson(save);
             if(json==previous) return previous;
             using(var file=new FileStream(path+".tmp",FileMode.Create,FileAccess.Write,FileShare.None))
@@ -207,7 +207,7 @@ namespace PixelZombieSurvivor.Core
                 var instance=UnityEngine.Object.Instantiate(data.Prefab,grid.CellToWorld(b.cell),Quaternion.identity);
                 var building=instance.GetComponent<BuildingBase>();
                 building.Initialize(data);
-                building.RestoreLevel(b.level,b.invested,b.hp);
+                building.RestoreLevel(b.level,b.invested,b.hp,b.branch);
                 if(!grid.TryOccupy(b.cell,building)) UnityEngine.Object.Destroy(instance);
             }
             player.GetComponent<PlayerBuffs>().RestorePerks(ranks,choices,wave,kills);

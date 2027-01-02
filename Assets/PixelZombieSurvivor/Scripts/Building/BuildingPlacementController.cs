@@ -43,6 +43,26 @@ namespace PixelZombieSurvivor.Building
         private SpriteRenderer ghostRenderer;
         private SpriteRenderer highlight;
         private bool placementValid;
+        private BuildingBase relocating;
+        public bool MovingBuilding => relocating;
+
+        public bool BeginMove()
+        {
+            if(!selected || !selected.HasCell || !selected.IsAlive || !GameManager.Instance.WaveManager.AwaitingStart ||
+               GameManager.Instance.IsPaused) return false;
+            var building=selected;
+            CloseSelection();
+            relocating=building;
+            pendingData=building.Data;
+            ghost=CreateGhost(pendingData);
+            ghostRenderer.sprite=DefenceModule.Icon(pendingData,building.Level);
+            blockClicksUntil=Time.unscaledTime+.18f;
+            SetMode(BuildInteractionMode.Placing);
+            RefreshGridVisibility();
+            PlacementStateChanged?.Invoke(true);
+            return true;
+        }
+
         private float blockClicksUntil;
 
         private BuildInteractionMode mode = BuildInteractionMode.None;
@@ -134,6 +154,7 @@ namespace PixelZombieSurvivor.Building
             }
 
             DestroyGhost();
+            relocating=null;
             pendingData = data;
             ghost = CreateGhost(data);
             blockClicksUntil = Time.unscaledTime + 0.18f;
@@ -146,6 +167,7 @@ namespace PixelZombieSurvivor.Building
 
         public void CancelPlacement()
         {
+            relocating=null;
             bool wasPlacing = pendingData != null;
             DestroyGhost();
             pendingData = null;
@@ -237,6 +259,7 @@ namespace PixelZombieSurvivor.Building
                 return;
             }
 
+            if(selected) selected.Controlled=false;
             selected = null;
             if (mode == BuildInteractionMode.Inspecting)
             {
@@ -382,6 +405,7 @@ namespace PixelZombieSurvivor.Building
                 return;
             }
 
+            if(relocating && !GameManager.Instance.WaveManager.AwaitingStart) CancelPlacement();
             Vector3 pointer = GetPointerWorldPosition();
             Vector2Int hoverCell = grid.WorldToCell(pointer);
             BuildingBase hoverBuilding = grid.GetBuilding(hoverCell);
@@ -532,6 +556,18 @@ namespace PixelZombieSurvivor.Building
                 return false;
             }
 
+            if(relocating)
+            {
+                if(!GameManager.Instance.WaveManager.AwaitingStart || !relocating.HasCell || !relocating.IsAlive)
+                { CancelPlacement(); return false; }
+                var from=relocating.Cell;
+                if(!grid.TryOccupy(cell,relocating)) return false;
+                grid.Release(from,relocating);
+                relocating.transform.position=grid.CellToWorld(cell);
+                CancelPlacement();
+                return true;
+            }
+
             if (currency == null || !currency.TrySpend(pendingData.Price))
             {
                 PlacementMessage?.Invoke("Не хватает монет.");
@@ -595,7 +631,7 @@ namespace PixelZombieSurvivor.Building
             GameObject instance = new GameObject($"Ghost_{data.DisplayName}");
             SpriteRenderer renderer = instance.AddComponent<SpriteRenderer>();
             renderer.sprite = DefenceModule.Icon(data);
-            float radius = DefenceModule.Range(data,1);
+            float radius = DefenceModule.Range(data,relocating ? relocating.Level : 1);
             if (radius > 0)
             {
                 var ring = new GameObject("Range");

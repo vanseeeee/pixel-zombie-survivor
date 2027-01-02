@@ -29,6 +29,7 @@ namespace PixelZombieSurvivor.Building
 
         public static Sprite Icon(BuildingDataSO data,int level=1)
         {
+            if(data.BuildingType==BuildingType.Station) return FieldArt.Get(23+Mathf.Clamp(level,1,5));
             int row=data.name=="Building_HeavyTurret"?10:(int)data.BuildingType;
             return Slice(row*5+Mathf.Clamp(level-1,0,4));
         }
@@ -86,6 +87,7 @@ namespace PixelZombieSurvivor.Building
 
         private void Update()
         {
+            home=transform.position;
             if(wear>=2 && owner.IsAlive && Time.time>=nextSpark)
             {
                 nextSpark=Time.time+(wear==3 ? .44f : 1.6f);
@@ -94,6 +96,7 @@ namespace PixelZombieSurvivor.Building
             if(!owner.IsAlive || !owner.Data || Time.deltaTime<=0) return;
             var data=owner.Data;
             var kind=data.BuildingType;
+            if(kind==BuildingType.Station) return;
             if((int)kind<4 || (!owner.Powered && kind!=BuildingType.Mine && !flying)) return;
             int level=owner.Level;
             if(kind==BuildingType.Drone)
@@ -111,7 +114,7 @@ namespace PixelZombieSurvivor.Building
             next=Time.time+.15f;
             var target=EnemyRegistry.FindNearest(home,radius);
             if(!target) return;
-            next=Time.time+data.GetTurretShotInterval(level);
+            next=Time.time+data.GetTurretShotInterval(level)/owner.PowerBonus;
             Vector3 aim=(target.transform.position-home).normalized;
             if(kind==BuildingType.Rocket)
             {

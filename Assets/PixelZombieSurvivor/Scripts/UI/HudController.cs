@@ -551,10 +551,11 @@ namespace PixelZombieSurvivor.UI
             }
         }
 
+        private Button moveStructure,manualGun,armorPath,regenPath;
         private void BuildInspectionPanel()
         {
             Image border = UIFactory.CreatePanel("InspectPanelBorder", transform, UiTheme.AccentDark);
-            UIFactory.Anchor(border.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-28f, 8f), new Vector2(372f, 402f));
+            UIFactory.Anchor(border.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-28f, 8f), new Vector2(372f, 468f));
             inspectPanel = border.gameObject;
 
             Image panel = UIFactory.CreatePanel("Panel", border.transform, UiTheme.Panel);
@@ -572,6 +573,24 @@ namespace PixelZombieSurvivor.UI
 
             inspectStats = UIFactory.CreateText("Stats", panel.transform, string.Empty, 14, UiTheme.Text, TextAnchor.UpperLeft);
             UIFactory.Anchor(inspectStats.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -78f), new Vector2(332f, 148f));
+
+            Button Extra(string label,float x,float y,UnityEngine.Events.UnityAction click)
+            {
+                var control=UIFactory.CreateButton(label,panel.transform,label,UiTheme.PanelSoft,UiTheme.Text,13);
+                UIFactory.Anchor(control.GetComponent<RectTransform>(),new Vector2(.5f,0),new Vector2(.5f,0),
+                    new Vector2(x,y),new Vector2(156,38));
+                control.onClick.AddListener(click);
+                return control;
+            }
+            moveStructure=Extra("ПЕРЕНЕСТИ",-82,121,()=>placement.BeginMove());
+            manualGun=Extra("ВЗЯТЬ СТВОЛ",82,121,()=>
+            {
+                if(!inspectedBuilding || !inspectedBuilding.IsTurret) return;
+                inspectedBuilding.Controlled=!inspectedBuilding.Controlled;
+                RefreshInspection();
+            });
+            armorPath=Extra("БРОНЯ  −25%",-82,165,()=>inspectedBuilding?.Specialize(BuildingBase.Path.Armor));
+            regenPath=Extra("РЕМОНТ  2% / С",82,165,()=>inspectedBuilding?.Specialize(BuildingBase.Path.Regeneration));
 
             inspectUpgradeButton = UIFactory.CreateButton("Upgrade", panel.transform, "УЛУЧШИТЬ", UiTheme.AccentDark, UiTheme.Text, 15);
             UIFactory.Anchor(inspectUpgradeButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(320f, 48f));
@@ -967,12 +986,14 @@ namespace PixelZombieSurvivor.UI
 
         private void HandleReadyForNextWave(int waveNumber)
         {
+            RefreshInspection();
             RefreshWave();
             RefreshIntermission();
         }
 
         private void HandleWaveStarted(int waveNumber)
         {
+            RefreshInspection();
             RefreshWave();
             RefreshIntermission();
             ShowBanner($"ВОЛНА {waveNumber}   {FieldEvents.Label(waveManager.Forecast(waveNumber))}");
@@ -1165,7 +1186,7 @@ namespace PixelZombieSurvivor.UI
             switch (placement.Mode)
             {
                 case BuildInteractionMode.Placing:
-                    buildHintText.text = placement.PendingData != null
+                    buildHintText.text = placement.MovingBuilding ? "ПЕРЕНОС   •   ЛКМ — поставить   •   ПКМ — отменить" : placement.PendingData != null
                         ? $"{placement.PendingData.DisplayName.ToUpperInvariant()} • {placement.PendingData.Price} МОНЕТ   •   ЛКМ — поставить   •   ПКМ / ESC — отмена"
                         : "ЛКМ — поставить   •   ПКМ / ESC — отмена";
                     buildHintText.color = UiTheme.Success;
@@ -1301,7 +1322,15 @@ namespace PixelZombieSurvivor.UI
 
             stats.Append($"ПРОЧНОСТЬ: {Mathf.CeilToInt(building.CurrentHealth)} / {Mathf.CeilToInt(building.MaxHealth)}\n");
             stats.Append($"ВЛОЖЕНО: {building.InvestedCoins} монет");
+            if(data.BuildingType==BuildingType.Station) stats.Append($"\nПИТАНИЕ   {data.GetTurretRange(level):0.#} м   +25% темпа");
+            stats.Append(building.Branch==BuildingBase.Path.Armor ? "   •   Броня" :
+                building.Branch==BuildingBase.Path.Regeneration ? "   •   Ремонт" : "");
             inspectStats.text = stats.ToString();
+            moveStructure.interactable=waveManager.AwaitingStart;
+            manualGun.gameObject.SetActive(building.IsTurret);
+            manualGun.GetComponentInChildren<Text>().text=building.Controlled?"ВЕРНУТЬ АВТО":"ВЗЯТЬ СТВОЛ";
+            bool canPick=building.Level>=2 && building.Branch==BuildingBase.Path.None;
+            armorPath.interactable=regenPath.interactable=canPick;
 
             if (inspectUpgradeButton != null && inspectUpgradeLabel != null)
             {

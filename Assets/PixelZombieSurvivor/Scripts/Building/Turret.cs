@@ -22,9 +22,11 @@ namespace PixelZombieSurvivor.Building
         private DamageableBehaviour target;
         private float nextRetargetTime;
         private float nextFireTime;
+        private Camera mainCamera;
 
         private void Awake()
         {
+            mainCamera=Camera.main;
             building = GetComponent<BuildingBase>();
             database = GameDatabaseSO.Load();
             if (barrel == null)
@@ -43,6 +45,25 @@ namespace PixelZombieSurvivor.Building
 
             int level = Mathf.Max(1, building.Level);
             float range = data.GetTurretRange(level)*(1+.15f*Player.PlayerBuffs.Rank(Player.BuffType.Radar));
+
+            if(Time.deltaTime<=0) return;
+            var placement=BuildingPlacementController.Instance;
+            bool manual=building.Controlled && placement && placement.SelectedBuilding==building && mainCamera;
+            if(manual)
+            {
+                Vector2 origin=barrel ? barrel.position : transform.position;
+                Vector2 aim=(Vector2)mainCamera.ScreenToWorldPoint(Input.mousePosition)-origin;
+                if(barrel) barrel.rotation=Quaternion.Euler(0,0,Mathf.Atan2(aim.y,aim.x)*Mathf.Rad2Deg);
+                var input=UnityEngine.EventSystems.EventSystem.current;
+                if(GameManager.Instance.State==GameState.WaveActive && Time.time>=nextFireTime &&
+                    InputBindings.IsHeld(GameAction.Shoot) && !InputBindings.IsCapturing &&
+                    !(input && input.IsPointerOverGameObject()) && !GameManager.Instance.ShopManager.IsOpen)
+                {
+                    Fire(data,level,aim.normalized,origin);
+                    nextFireTime=Time.time+data.GetTurretShotInterval(level)*.65f/building.PowerBonus;
+                }
+                return;
+            }
 
             if (Time.time >= nextRetargetTime || !target || !target.isActiveAndEnabled ||
                 !target.IsAlive || (target is Zombie zombie && !zombie.IsTargetable))
@@ -86,7 +107,7 @@ namespace PixelZombieSurvivor.Building
             }
 
             Fire(data, level, toTarget.normalized, muzzlePosition);
-            nextFireTime = Time.time + data.GetTurretShotInterval(level)/(1+.25f*Player.PlayerBuffs.Rank(Player.BuffType.Servo));
+            nextFireTime = Time.time + data.GetTurretShotInterval(level)/building.PowerBonus/(1+.25f*Player.PlayerBuffs.Rank(Player.BuffType.Servo));
         }
 
         private void Fire(BuildingDataSO data, int level, Vector2 direction, Vector2 muzzlePosition)
