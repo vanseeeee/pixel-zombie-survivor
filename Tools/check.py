@@ -344,6 +344,25 @@ class ProjectChecks(unittest.TestCase):
             self.assertGreater(beam.getpixel((64,1)),beam.getpixel((64,155)))
             self.assertEqual(beam.getpixel((0,0)),0)
 
+    def test_ui_sheet(self):
+        path=resources/'Signal.png'
+        meta=Path(str(path)+'.meta').read_text()
+        self.assertIn('filterMode: 0',meta)
+        self.assertIn('enableMipMap: 0',meta)
+        with Image.open(path) as a:
+            self.assertEqual(a.size,(512,512))
+            for y,w,h,count in [(120,24,24,16),(152,80,32,6)]:
+                icons=[a.crop((x*w,y,(x+1)*w,y+h)) for x in range(count)]
+                self.assertEqual(len(set(icon.tobytes() for icon in icons)),count)
+                self.assertTrue(all(icon.getbbox() for icon in icons))
+            def glyph(i):
+                x,y=i%32*8,192+i//32*10
+                return a.crop((x,y,x+5,y+7)).getchannel('A').tobytes()
+            ru=[glyph(i) for i in range(95,128)]
+            self.assertEqual(len(set(ru)),33)
+            self.assertNotIn(glyph(ord('?')-32),ru)
+            self.assertNotIn(glyph(0),ru)
+
     def test_rebuild(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as work:
@@ -356,7 +375,8 @@ class ProjectChecks(unittest.TestCase):
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('field.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('rooms.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('outpost.py')],cwd=work,check=True)
-            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders','Horde','Field','Rooms','Outpost'})
+            subprocess.run([sys.executable,Path(__file__).resolve().with_name('ui_art.py')],cwd=work,check=True)
+            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders','Horde','Field','Rooms','Outpost','Signal'})
             for p in dest.glob('*.png'):
                 self.assertEqual(Image.open(p).tobytes(),Image.open(resources/p.name).tobytes())
 

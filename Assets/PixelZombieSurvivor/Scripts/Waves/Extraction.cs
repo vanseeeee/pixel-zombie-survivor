@@ -1,3 +1,4 @@
+using PixelZombieSurvivor.UI;
 using System.Collections;
 using PixelZombieSurvivor.Building;
 using PixelZombieSurvivor.Combat;
@@ -135,14 +136,14 @@ namespace PixelZombieSurvivor.Waves
             if(!helicopter || !GameManager.Instance || !GameManager.Instance.InTransit) return;
             if(summary==null)
             {
-                GUI.Label(new Rect(30,Screen.height-50,260,32),"Пробел — пропустить");
+                FieldMenu.Label(new Rect(30,Screen.height-50,260,32),"Пробел — пропустить");
                 return;
             }
             float x=Screen.width*.5f-225,y=Screen.height*.5f-74;
-            GUI.Box(new Rect(x,y,450,148),victory?"КАМПАНИЯ ПРОЙДЕНА":"ЭВАКУАЦИЯ");
-            GUI.Label(new Rect(x+20,y+36,414,60),summary);
-            if(GUI.Button(new Rect(x+20,y+96,205,36),victory?"Бесконечный режим":"Продолжить")) proceed=true;
-            if(victory && GUI.Button(new Rect(x+235,y+96,191,36),"Завершить игру"))
+            FieldMenu.Box(new Rect(x,y,450,148),victory?"КАМПАНИЯ ПРОЙДЕНА":"ЭВАКУАЦИЯ");
+            FieldMenu.Label(new Rect(x+20,y+36,414,60),summary);
+            if(FieldMenu.Button(new Rect(x+20,y+96,205,36),victory?"Бесконечный режим":"Продолжить")) proceed=true;
+            if(victory && FieldMenu.Button(new Rect(x+235,y+96,191,36),"Завершить игру"))
             {
                 PlayerPrefs.SetInt("PZS.Record",Mathf.Max(30,PlayerPrefs.GetInt("PZS.Record",0)));
                 PlayerPrefs.Save();

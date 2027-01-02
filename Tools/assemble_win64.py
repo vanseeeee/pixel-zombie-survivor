@@ -3,7 +3,6 @@ Usage: python Tools/assemble_win64.py player.zip /path/to/dotnet /path/to/csc.dl
 Requires fontTools, PyYAML and the original v1.2 Windows zip from this repo. Use PlayerBuilder
 instead if scenes, serialized components, prefabs, Unity version or packages change.
 """
-import base64
 import hashlib
 import json
 from pathlib import Path
@@ -15,7 +14,6 @@ import tempfile
 import zipfile
 
 import yaml
-from typeface import rows
 
 root = Path(__file__).resolve().parents[1]
 project = root/'Assets/PixelZombieSurvivor'
@@ -140,13 +138,6 @@ internal static class PlayerContent
             found+=n
             code=re.sub(r'public sealed class (GameDatabaseSO|WaveSettingsSO|BuildingDataSO|ZombieDataSO)\b',
                         r'public sealed partial class \1',code)
-        if p.stem=='StartMenu':
-            # Both screens use the embedded bitmap alphabet in this build.
-            code=code.replace('titleFace=Resources.Load<Font>("OutpostGrid");','titleFace=null;')
-        if p.stem in ('StartMenu','Shelter','Extraction'):
-            code=re.sub(r'\bGUI(?:Layout)?\.(Label|Button|Toggle|Box)\(',r'PlayerLetters.\1(',code)
-        if p.stem=='UIFactory':
-            code=code.replace('AddComponent<Text>()','AddComponent<PlayerPixelText>()')
         if p.stem=='GameDatabaseSO':
             code=code.replace('cached = Resources.Load<GameDatabaseSO>(ResourcePath);',
                               'cached = Resources.Load<GameDatabaseSO>(ResourcePath); cached.ConfigurePlayer();')
@@ -158,15 +149,6 @@ internal static class PlayerContent
         p.write_text(code,encoding='utf-8')
     if found!=len(extra):
         raise ValueError('Recheck serialization layout')
-    glyphs={k:v for k,v in rows.items() if k==k.upper()}
-    glyphs.update({'→':[0,4,2,31,2,4,0],'←':[0,4,8,31,8,4,0],
-                   '=':[0,0,31,0,31,0,0],'|':[4]*7,'<':[0,2,4,8,4,2,0],'>':[0,8,4,2,4,8,0]})
-    assert len(glyphs)<=192
-    bits=bytes(n for v in glyphs.values() for n in v)
-    letters=(root/'Tools/PlayerLetters.cs').read_text(encoding='utf-8')
-    letters=letters.replace('ALPHABET_SOURCE',json.dumps(''.join(glyphs),ensure_ascii=False))
-    letters=letters.replace('PIXEL_SOURCE',json.dumps(base64.b64encode(bits).decode()))
-    (src/'PlayerPixelText.cs').write_text(letters,encoding='utf-8')
     (src/'PlayerCatalogue.cs').write_text(catalogue(),encoding='utf-8')
     # 2.0 now installs these components directly from GameManager.Start.
     (data/'RuntimeInitializeOnLoads.json').write_text('{"root":[]}')

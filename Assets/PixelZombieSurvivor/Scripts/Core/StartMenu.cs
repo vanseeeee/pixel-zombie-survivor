@@ -1,3 +1,4 @@
+using PixelZombieSurvivor.UI;
 using System.Collections;
 using UnityEngine;
 using PixelZombieSurvivor.Waves;
@@ -17,8 +18,6 @@ namespace PixelZombieSurvivor.Core
         private int fps;
         private float volume,shake,effects,ambience;
         private NightWeather weather;
-        private Vector2 settingsScroll;
-        private Font titleFace;
         private SpriteRenderer[] walkers;
         public bool Endless {get; private set;}
         public void EnterEndless() => Endless=true;
@@ -26,7 +25,6 @@ namespace PixelZombieSurvivor.Core
         public void Setup(GameManager manager, Canvas hud)
         {
             game=manager;
-            titleFace=Resources.Load<Font>("OutpostGrid");
             weather=Sector.Instance.GetComponent<NightWeather>();
             effects=PlayerPrefs.GetFloat("PZS.SFX",1);
             ambience=PlayerPrefs.GetFloat("PZS.Ambience",.65f);
@@ -57,83 +55,109 @@ namespace PixelZombieSurvivor.Core
             }
         }
 
+        private static readonly string[] MenuTitles={"","ДОСТИЖЕНИЯ","СТАТИСТИКА","НАСТРОЙКИ","УБЕЖИЩЕ","ИСПЫТАНИЯ","ЭНЦИКЛОПЕДИЯ"};
+        private static readonly string[] Options={"Новая игра","Продолжить","Бесконечный режим","Убежище","Достижения","Статистика","Настройки","Выход"};
+        private Vector2 pageScroll;
+
+        private void Front(float scale)
+        {
+            float width=Screen.width/scale,height=Screen.height/scale;
+            float top=(height-570)*.5f;
+            FieldMenu.Tile(new Rect(0,0,width,height),new Color(.01f,.04f,.09f,.19f));
+            FieldMenu.Tile(new Rect(0,0,419,height),Color.white,0,256,256,256);
+            FieldMenu.Tile(new Rect(35,top+24,56,8),UiTheme.Accent,256,320,128,16);
+            FieldMenu.Print(new Rect(104,top+17,243,22),"ОПЕРАЦИЯ  /  РУБЕЖ",14,UiTheme.Muted,true);
+            FieldMenu.Tile(new Rect(32,top+43,320,112),Color.white,0,0,320,112);
+            for(int i=0;i<Options.Length;i++)
+            {
+                float y=top+171+i*43+(i>2?10:0);
+                GUI.enabled=i!=1 || saved!=null;
+                string label=i==1 && saved!=null ? "Продолжить  /  "+(saved.wave+1) : Options[i];
+                if(FieldMenu.Option(new Rect(35,y,312,37),label,i,i==0))
+                {
+                    if(i==0) Launch(false);
+                    else if(i==1 && saved!=null) Launch(saved.endless,saved);
+                    else if(i==2) Launch(true);
+                    else if(i==7) Application.Quit();
+                    else { page=i==3 ? 4 : i-3; pageScroll=Vector2.zero; }
+                }
+            }
+            GUI.enabled=true;
+            FieldMenu.Tile(new Rect(35,top+539,312,1),new Color(.25f,.32f,.4f));
+            FieldMenu.Print(new Rect(35,top+543,312,19),"РЕКОРД   /   ВОЛНА "+PlayerPrefs.GetInt("PZS.Record",0),13,UiTheme.Muted,true);
+
+            float x=width-250;
+            FieldMenu.Tile(new Rect(x,24,226,37),new Color(.03f,.06f,.105f,.9f));
+            FieldMenu.Tile(new Rect(x+12,32,20,20),new Color(.32f,.95f,.77f,.8f+.2f*Mathf.Sin(Time.unscaledTime*3)),360,120,24,24);
+            FieldMenu.Print(new Rect(x+42,24,177,37),"07  /  ВОЕННАЯ БАЗА",14,UiTheme.Text,true);
+        }
+
         private void OnGUI()
         {
             if(!open || busy) return;
-            float scale=Mathf.Min(Screen.width/960f,Screen.height/600f);
+            float scale=Mathf.Min(Screen.width/960f,Screen.height/570f);
             var prior=GUI.matrix;
-            GUI.matrix=Matrix4x4.TRS(new Vector3(Screen.width*.11f,Screen.height*.5f-238*scale),Quaternion.identity,Vector3.one*scale);
-            var tint = GUI.color;
-            GUI.color = new Color(.028f,.055f,.1f,.79f);
-            GUI.DrawTexture(new Rect(0,0,354,476),Texture2D.whiteTexture);
-            GUI.color = tint;
-            GUILayout.BeginArea(new Rect(0,0,354,476),GUI.skin.box);
-            GUILayout.Space(20);
-            var title=new GUIStyle(GUI.skin.label){fontSize=24,alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
-            if(titleFace) { title.font=titleFace; title.fontStyle=FontStyle.Normal; }
-            title.normal.textColor=new Color(1,.8f,.39f);
-            GUILayout.Label("PIXEL ZOMBIE SURVIVOR",title);
-            GUILayout.Space(14);
+            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             if(page==0)
             {
-                if(Button("Новая игра")) Launch(false);
-                GUI.enabled=saved!=null;
-                if(Button("Продолжить") && saved!=null) Launch(saved.endless,saved);
-                GUI.enabled=true;
-                if(Button("Бесконечный режим")) Launch(true);
-                if(Button("Убежище")) page=4;
-                if(Button("Достижения")) page=1;
-                if(Button("Статистика")) page=2;
-                if(Button("Настройки")) page=3;
-                if(Button("Выход")) Application.Quit();
+                Front(scale);
+                GUI.matrix=prior;
+                return;
             }
-            else
+            FieldMenu.Tile(new Rect(0,0,Screen.width/scale,Screen.height/scale),new Color(.01f,.03f,.07f,.69f));
+            GUI.matrix=Matrix4x4.TRS(new Vector3(Screen.width*.5f-284*scale,Screen.height*.5f-263*scale),Quaternion.identity,Vector3.one*scale);
+            FieldMenu.Tile(new Rect(0,0,568,526),UiTheme.Panel);
+            FieldMenu.Tile(new Rect(0,0,568,4),UiTheme.Accent);
+            FieldMenu.Print(new Rect(22,12,522,46),MenuTitles[page],26,UiTheme.Gold);
+            GUILayout.BeginArea(new Rect(24,62,520,450));
+            pageScroll=GUILayout.BeginScrollView(pageScroll,GUILayout.Height(387));
             {
                 int record=PlayerPrefs.GetInt("PZS.Record",0);
                 if(page==1)
                 {
                     foreach(int n in new[]{1,5,10,15,20,25,30})
-                        GUILayout.Label((record>=n?"[+] ":"[  ] ")+"Пройти волну "+n);
+                        FieldMenu.Label((record>=n?"[+] ":"[  ] ")+"Пройти волну "+n);
                     for(int i=0;i<Tasks.Length;i++)
-                        GUILayout.Label((ChallengeScore(i)>=Goals[i]?"[+] ":"[  ] ")+Tasks[i]);
+                        FieldMenu.Label((ChallengeScore(i)>=Goals[i]?"[+] ":"[  ] ")+Tasks[i]);
                 }
                 if(page==2)
                 {
-                    GUILayout.Label("Лучшая волна   "+record);
-                    GUILayout.Label("Всего убийств   "+PlayerPrefs.GetInt("PZS.Kills",0));
-                    GUILayout.Label("Начато забегов   "+PlayerPrefs.GetInt("PZS.Runs",0));
+                    FieldMenu.Label("Лучшая волна   "+record);
+                    FieldMenu.Label("Всего убийств   "+PlayerPrefs.GetInt("PZS.Kills",0));
+                    FieldMenu.Label("Начато забегов   "+PlayerPrefs.GetInt("PZS.Runs",0));
                 }
                 if(page==4) ShelterMenu();
                 if(page==5) Challenges();
                 if(page==6) Encyclopedia();
                 if(page==3)
                 {
-                    settingsScroll=GUILayout.BeginScrollView(settingsScroll,GUILayout.Height(320));
+
                     if(Button("Ограничение кадров   "+fps)) fps=fps==60?120:fps==120?144:60;
                     if(Button("Вертикальная синхронизация   "+(QualitySettings.vSyncCount==0?"выкл":"вкл")))
                         QualitySettings.vSyncCount=QualitySettings.vSyncCount==0?1:0;
                     if(Button("Экран   "+Screen.width+" × "+Screen.height))
                         Screen.SetResolution(Screen.width==1280?1920:1280,Screen.width==1280?1080:720,Screen.fullScreenMode);
                     if(Button("Полный экран   "+(Screen.fullScreen?"вкл":"выкл"))) Screen.fullScreen=!Screen.fullScreen;
-                    GUILayout.Label("Громкость");
+                    FieldMenu.Label("Громкость");
                     volume=GUILayout.HorizontalSlider(volume,0,1);
                     AudioListener.volume=volume;
-                    GUILayout.Label("Эффекты");
+                    FieldMenu.Label("Эффекты");
                     effects=GUILayout.HorizontalSlider(effects,0,1);
-                    GUILayout.Label("Звуки окружения");
+                    FieldMenu.Label("Звуки окружения");
                     ambience=GUILayout.HorizontalSlider(ambience,0,1);
                     AudioService.Instance?.SetMix(effects,ambience);
-                    GUILayout.Label("Интенсивность дождя");
+                    FieldMenu.Label("Интенсивность дождя");
                     weather.RainDensity=GUILayout.HorizontalSlider(weather.RainDensity,0,1);
-                    weather.FullLighting=GUILayout.Toggle(weather.FullLighting,"Отражения и мерцание");
-                    weather.FullParticles=GUILayout.Toggle(weather.FullParticles,"Густые осадки и туман");
-                    GUILayout.Label("Тряска камеры");
+                    weather.FullLighting=FieldMenu.Toggle(weather.FullLighting,"Отражения и мерцание");
+                    weather.FullParticles=FieldMenu.Toggle(weather.FullParticles,"Густые осадки и туман");
+                    FieldMenu.Label("Тряска камеры");
                     shake=GUILayout.HorizontalSlider(shake,0,1);
                     Toggle("PZS.Digits","Цифры урона");
                     Toggle("PZS.Blood","Кровь");
-                    GUILayout.Label("F8  Погода      Esc  Назначение клавиш в игре");
-                    GUILayout.EndScrollView();
+                    FieldMenu.Label("F8  Погода      Esc  Назначение клавиш в игре");
+
                 }
+                GUILayout.EndScrollView();
                 GUILayout.Space(10);
                 if(Button("Назад"))
                 {
@@ -148,6 +172,7 @@ namespace PixelZombieSurvivor.Core
                     PlayerPrefs.SetInt("PZS.FPS",fps);
                     Application.targetFrameRate=fps;
                     PlayerPrefs.Save();
+                    pageScroll=Vector2.zero;
                     page=page>=5 ? 4 : 0;
                 }
             }
@@ -158,11 +183,11 @@ namespace PixelZombieSurvivor.Core
         private static void Toggle(string key,string label)
         {
             bool old=PlayerPrefs.GetInt(key,1)!=0;
-            bool next=GUILayout.Toggle(old,label);
+            bool next=FieldMenu.Toggle(old,label);
             if(old!=next) PlayerPrefs.SetInt(key,next?1:0);
         }
 
-        private static bool Button(string text) => GUILayout.Button(text,GUILayout.Height(39));
+        private static bool Button(string text) => FieldMenu.Button(text,GUILayout.Height(39));
 
 
         private int lastKills;

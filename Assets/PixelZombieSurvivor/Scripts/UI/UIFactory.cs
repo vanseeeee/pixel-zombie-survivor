@@ -94,7 +94,7 @@ namespace PixelZombieSurvivor.UI
             bool raycastTarget = false)
         {
             RectTransform rect = CreateUIObject(objectName, parent);
-            Text text = rect.gameObject.AddComponent<Text>();
+            Text text = rect.gameObject.AddComponent<FieldText>();
             text.font = Font;
             text.text = content;
             text.fontSize = fontSize;
@@ -124,6 +124,7 @@ namespace PixelZombieSurvivor.UI
             Image image = rect.gameObject.AddComponent<Image>();
             image.color = background;
             image.raycastTarget = true;
+            Signal.Bevel(image,1);
 
             Button button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
