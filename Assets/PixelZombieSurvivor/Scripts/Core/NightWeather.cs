@@ -90,6 +90,9 @@ namespace PixelZombieSurvivor.Core
         private void Animate()
         {
             float dt=GameManager.Instance.InTransit ? Time.unscaledDeltaTime : Time.deltaTime;
+            // Do not advance an entire storm after resume or a stalled first frame.
+            if(!(dt>0)) dt=0;
+            dt=Mathf.Min(.25f,dt);
             elapsed+=dt;
             float t=elapsed;
             int sector=Sector.Instance.Index;
@@ -114,7 +117,7 @@ namespace PixelZombieSurvivor.Core
                 if(dark) c.a=.015f;
                 lights[i].color=c;
                 reflections[i].enabled=FullLighting && !dark;
-                int index=enabledEffects ? ((int)(t*6)+i)%4 : i%4;
+                int index=(int)(((uint)(enabledEffects ? (int)(t*6) : 0)+(uint)i)%(uint)shimmer.Length);
                 if(reflections[i].sprite!=shimmer[index]) reflections[i].sprite=shimmer[index];
                 reflections[i].color=new Color(1,1,1,c.a+.38f);
             }

@@ -66,7 +66,12 @@ namespace PixelZombieSurvivor.Core
             {
                 waveManager.KillsChanged += HandleKillsChanged;
                 SetState(GameState.Intermission, true);
-                if (Application.isBatchMode) waveManager.BeginRun();
+                if (Application.isBatchMode)
+                {
+                    waveManager.BeginRun();
+                    if (Array.IndexOf(Environment.GetCommandLineArgs(), "-pzs-check") >= 0)
+                        StartCoroutine(PlayerStartupCheck.Run(this));
+                }
             }
             else
             {

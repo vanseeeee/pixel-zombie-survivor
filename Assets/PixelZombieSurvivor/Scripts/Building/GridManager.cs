@@ -355,7 +355,7 @@ namespace PixelZombieSurvivor.Building
             }
 
             texture.Apply();
-            Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
+            Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect);
             sprite.name = "Runtime Grid Cell";
             sprite.hideFlags = HideFlags.HideAndDontSave;
             return sprite;
