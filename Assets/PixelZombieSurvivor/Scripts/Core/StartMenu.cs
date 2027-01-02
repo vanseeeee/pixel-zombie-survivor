@@ -63,6 +63,10 @@ namespace PixelZombieSurvivor.Core
             float scale=Mathf.Min(Screen.width/960f,Screen.height/600f);
             var prior=GUI.matrix;
             GUI.matrix=Matrix4x4.TRS(new Vector3(Screen.width*.11f,Screen.height*.5f-238*scale),Quaternion.identity,Vector3.one*scale);
+            var tint = GUI.color;
+            GUI.color = new Color(.028f,.055f,.1f,.79f);
+            GUI.DrawTexture(new Rect(0,0,354,476),Texture2D.whiteTexture);
+            GUI.color = tint;
             GUILayout.BeginArea(new Rect(0,0,354,476),GUI.skin.box);
             GUILayout.Space(20);
             var title=new GUIStyle(GUI.skin.label){fontSize=24,alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};

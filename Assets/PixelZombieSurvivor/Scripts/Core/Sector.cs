@@ -110,8 +110,8 @@ namespace PixelZombieSurvivor.Core
             {
                 switch(renderer.name)
                 {
-                    case "Barrier": case "Sandbags": case "Supply": case "Wreck":
-                    case "Underbody": case "Checkpoint": case "Lane": case "Grass": case "Tracks":
+                    case "Barrier": case "Sandbags": case "Supply":
+                    case "Grass":
                         baseProps.Add(renderer); break;
                     case "Asphalt": floor.Add(renderer); original.Add(renderer.sprite); break;
                     case "Perimeter": props.Add(renderer); originalProps.Add(renderer.sprite); break;

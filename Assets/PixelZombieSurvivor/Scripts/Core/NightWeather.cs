@@ -15,6 +15,7 @@ namespace PixelZombieSurvivor.Core
         private readonly SpriteRenderer[] beacons=new SpriteRenderer[4];
         private readonly Sprite[] shimmer=new Sprite[4];
         private NightBase scene;
+        private Outpost outpost;
         private readonly Color amber = new Color(1,.51f,.11f);
         private readonly Color blue = new Color(.44f,.67f,1);
         private float intensity;
@@ -29,6 +30,7 @@ namespace PixelZombieSurvivor.Core
         private void Start()
         {
             scene=GetComponent<NightBase>();
+            outpost=new Outpost(scene);
             RainDensity=PlayerPrefs.GetFloat("PZS.Rain",1);
             FullLighting=PlayerPrefs.GetInt("PZS.Lighting",1)!=0;
             FullParticles=PlayerPrefs.GetInt("PZS.Particles",1)!=0;
@@ -36,18 +38,19 @@ namespace PixelZombieSurvivor.Core
             var glow=NightBase.Cut(384,208,128,80);
             for(int i=0;i<4;i++)
             {
-                shimmer[i]=NightBase.Detail(i*64,264,64,64);
-                float x=(i%2==0?-1:1)*(i<2?7.34f:18.65f);
-                float y=i<2?10.4f:-5.5f;
-                scene.Put("Beacon",NightBase.Detail(256,264,16,24),x,y,-11);
-                beacons[i]=scene.Put("Beacon light",glow,x,y+.1f,14);
-                beacons[i].transform.localScale=Vector3.one*.64f;
+                shimmer[i]=Outpost.Cut(256+i*64,192,64,64);
+                float x=(i%2==0?-1:1)*(i<2?3.41f:17.32f);
+                float y=i<2?9.44f:-4.24f;
+                scene.Put("Beacon",Outpost.Cut(400,96,24,32),x,y,-11);
+                beacons[i]=scene.Put("Beacon light",Outpost.Cut(0,192,128,128),x,y+.19f,14);
+                beacons[i].transform.localScale=Vector3.one*.88f;
             }
             for (int i=0;i<lights.Length;i++)
             {
-                Vector3 p=scene.lamps[i];
-                lights[i]=scene.Put("Halo",glow,p.x,p.y,13);
-                p=scene.puddles[i];
+                Vector3 p=scene.lamps[i].source;
+                lights[i]=scene.Put("Halo",Outpost.Cut(0,192,128,128),p.x,p.y,13);
+                lights[i].transform.localScale=Vector3.one*1.42f;
+                p=scene.lamps[i].reflection;
                 reflections[i]=scene.Put("Reflection",shimmer[i%4],p.x,p.y+.25f,-7);
                 reflections[i].transform.localScale=new Vector3(1.02f,1.08f,1);
             }
@@ -66,6 +69,17 @@ namespace PixelZombieSurvivor.Core
             flash.transform.localScale=new Vector3(40,24,1);
             ApplyVisibility();
             Animate();
+        }
+
+        internal bool CheckYard(bool expected)
+        {
+            if(outpost==null || outpost.Visible!=expected || scene.lamps.Count!=lights.Length) return false;
+            for(int i=0;i<lights.Length;i++)
+            {
+                var delta = lights[i].transform.position-reflections[i].transform.position;
+                if(Mathf.Abs(delta.x)>.25f || delta.y<1 || delta.y>2) return false;
+            }
+            return true;
         }
 
         private void ApplyVisibility()
@@ -101,11 +115,12 @@ namespace PixelZombieSurvivor.Core
             bool dark=Waves.FieldEvents.Dark;
             if(!GameManager.Instance.IsPaused) sun+=dt;
             float day=sector<2 || sector==3 ? .5f-.5f*Mathf.Cos(sun*Mathf.PI/105) : 0;
+            outpost.Animate(t,sector==0,FullLighting,dark,day);
             sky.color=dark ? new Color(.03f,.06f,.12f,.28f) :
                 Color.Lerp(new Color(.05f,.1f,.2f,.055f),new Color(1,.79f,.49f,.14f),day);
             for(int i=0;i<4;i++)
             {
-                float pulse=.4f+.49f*Mathf.Pow(.5f+.5f*Mathf.Cos(5*t+i%2),3);
+                float pulse=FullLighting ? .32f+.55f*Mathf.Pow(.5f+.5f*Mathf.Cos(5*t+i%2),3) : .15f;
                 beacons[i].color=new Color(1,.055f,.036f,pulse);
             }
             for (int i=0;i<lights.Length;i++)
