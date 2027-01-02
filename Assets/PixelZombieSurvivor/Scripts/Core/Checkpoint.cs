@@ -13,7 +13,7 @@ namespace PixelZombieSurvivor.Core
     {
         [Serializable] public struct Gun { public string id; public int clip,reserve; }
         [Serializable] public struct Structure { public string id; public Vector2Int cell; public int level,invested; public float hp; }
-        public int version,wave,sector,kills,money,equipped;
+        public int seed,version,wave,sector,kills,money,equipped;
         public bool endless,expanded;
         public float hp,maximum,shield;
         public Vector3 location;
@@ -128,7 +128,7 @@ namespace PixelZombieSurvivor.Core
             var perks=p.GetComponent<PlayerBuffs>();
             var save=new Checkpoint
             {
-                version=2,wave=game.WaveManager.CurrentWave,sector=Sector.Instance.Index,
+                seed=game.WaveManager.Seed,version=2,wave=game.WaveManager.CurrentWave,sector=Sector.Instance.Index,
                 kills=game.WaveManager.TotalKills,money=CurrencyManager.Instance.Balance,
                 equipped=inventory.CurrentIndex,endless=endless,expanded=GridManager.Instance.IsExpanded,
                 hp=p.CurrentHealth,maximum=p.MaxHealth,shield=p.Shield,location=p.transform.position,
@@ -167,6 +167,7 @@ namespace PixelZombieSurvivor.Core
         {
             var db=GameDatabaseSO.Load();
             var player=game.Player;
+            if(seed>0 && seed<=10000000) game.WaveManager.Seed=seed;
             game.WaveManager.RestoreProgress(wave,kills);
             // Preserve older v2 saves that predate neutral obstacles.
             Sector.Instance.ClearFor(location,.45f);

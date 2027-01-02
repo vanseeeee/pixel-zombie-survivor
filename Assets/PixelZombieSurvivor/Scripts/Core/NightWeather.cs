@@ -90,6 +90,9 @@ namespace PixelZombieSurvivor.Core
             elapsed+=dt;
             float t=elapsed;
             int sector=Sector.Instance.Index;
+            var incident=GameManager.Instance.WaveManager.Events;
+            bool acid=incident && incident.Current==Waves.Incident.Acid;
+            bool dark=Waves.FieldEvents.Dark;
             for(int i=0;i<4;i++)
             {
                 float pulse=.4f+.49f*Mathf.Pow(.5f+.5f*Mathf.Cos(5*t+i%2),3);
@@ -100,8 +103,9 @@ namespace PixelZombieSurvivor.Core
                 Color c=sector==0 ? amber : Sector.Instance.LightColor;
                 c.a=.62f+.1f*Mathf.Sin(13*t+i)+.06f*Mathf.Sin(33*t+i*3);
                 if(!FullLighting) c.a=.32f;
+                if(dark) c.a=.015f;
                 lights[i].color=c;
-                reflections[i].enabled=FullLighting;
+                reflections[i].enabled=FullLighting && !dark;
                 int index=enabledEffects ? ((int)(t*6)+i)%4 : i%4;
                 if(reflections[i].sprite!=shimmer[index]) reflections[i].sprite=shimmer[index];
                 reflections[i].color=new Color(1,1,1,c.a+.38f);
@@ -141,6 +145,8 @@ namespace PixelZombieSurvivor.Core
                 drop.transform.localScale=sector!=0 ? new Vector3(.075f,.07f,1) : hit ? new Vector3(.21f,.043f,1) : new Vector3(.038f,.38f+.105f*(i%5),1);
                 Color c=sector==0 ? blue : Sector.Instance.LightColor;
                 c.a=intensity*(.21f+.075f*(i%6));
+                if(dark) c.a*=.6f;
+                if(acid) c=new Color(.64f,1,.17f,c.a);
                 drop.color=c;
                 if(!drop.enabled) drop.enabled=true;
             }

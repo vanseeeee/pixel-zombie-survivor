@@ -32,6 +32,11 @@ namespace PixelZombieSurvivor.Data
     [CreateAssetMenu(fileName = "WaveSettings", menuName = "Pixel Zombie Survivor/Wave Settings")]
     public sealed class WaveSettingsSO : ScriptableObject
     {
+        [SerializeField, Range(0,1)] private float eliteChance=.08f;
+        [SerializeField, Min(10)] private int hordeSize=100;
+        public float EliteChance => eliteChance;
+        public int HordeSize => hordeSize;
+
         [Header("Timing")]
         [SerializeField, Min(1f)] private float initialIntermission = 8f;
         [SerializeField, Min(1f)] private float intermissionDuration = 10f;

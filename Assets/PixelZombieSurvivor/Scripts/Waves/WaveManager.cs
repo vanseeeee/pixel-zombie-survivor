@@ -29,6 +29,9 @@ namespace PixelZombieSurvivor.Waves
         [SerializeField] private Transform zombieParent;
 
         private Extraction extraction;
+        public FieldEvents Events {get; private set;}
+        public int Seed {get; internal set;}
+        public Incident Forecast(int wave) => FieldEvents.Plan(Seed,wave);
 
         private readonly List<Zombie> aliveZombies = new List<Zombie>();
         private GameDatabaseSO database;
@@ -66,6 +69,8 @@ namespace PixelZombieSurvivor.Waves
 
         private void Awake()
         {
+            Seed=UnityEngine.Random.Range(1,10000000);
+            Events=gameObject.AddComponent<FieldEvents>();
             database = GameDatabaseSO.Load();
             settings = overrideSettings != null ? overrideSettings : database != null ? database.WaveSettings : null;
 
@@ -203,9 +208,11 @@ namespace PixelZombieSurvivor.Waves
                 CurrentWave++;
                 IsWaveActive = true;
                 GameManager.Instance?.NotifyWaveState(GameState.WaveActive);
+                Events.Begin(this,player);
                 WaveStarted?.Invoke(CurrentWave);
 
                 yield return WaveRoutine(CurrentWave);
+                Events.End();
                 if (CurrentWave % 5 == 0)
                 {
                     yield return new WaitForSecondsRealtime(.38f);
@@ -280,6 +287,8 @@ namespace PixelZombieSurvivor.Waves
                 maxAlive += 4;
             }
 
+            if(Events.Current==Incident.Horde) { zombieCount=settings.HordeSize; maxAlive=Mathf.Max(35,maxAlive); }
+            if(Events.Current==Incident.Siege) zombieCount=Mathf.Clamp(3+waveNumber/8,3,9);
             fallen.Clear();
             revivals=6;
             pendingZombies = zombieCount;
@@ -316,7 +325,7 @@ namespace PixelZombieSurvivor.Waves
 
                     if (pendingZombies > 0)
                     {
-                        yield return new WaitForSeconds(settings.SpawnInterval);
+                        yield return new WaitForSeconds(Events.Current==Incident.Horde ? .14f : settings.SpawnInterval);
                     }
 
                     continue;
@@ -404,6 +413,12 @@ namespace PixelZombieSurvivor.Waves
 
         private Zombie SpawnZombieAt(int waveNumber, Vector3 position, ZombieDataSO forced=null)
         {
+            var mode=Events.Current;
+            if(!forced && (mode==Incident.Horde || mode==Incident.Sprint || mode==Incident.Siege))
+            {
+                var wanted=mode==Incident.Horde ? ZombieRole.Walker : mode==Incident.Sprint ? ZombieRole.Runner : ZombieRole.Brute;
+                foreach(var entry in database.Zombies) if(entry && entry.Role==wanted) { forced=entry; break; }
+            }
             ZombieDataSO zombieData = forced ? forced : settings.PickZombie(waveNumber);
             if(zombieData && zombieData.Role==ZombieRole.Digger && player)
                 position=player.transform.position+(Vector3)(UnityEngine.Random.insideUnitCircle.normalized*3);
@@ -425,14 +440,17 @@ namespace PixelZombieSurvivor.Waves
                 return null;
             }
 
+            bool elite=mode==Incident.Siege || (waveNumber>=4 && mode!=Incident.Horde && mode!=Incident.Boss &&
+                UnityEngine.Random.value<settings.EliteChance);
             zombie.Initialize(
                 player,
                 this,
                 zombieData,
-                settings.GetHealthMultiplier(waveNumber),
+                settings.GetHealthMultiplier(waveNumber)*(mode==Incident.Horde ? .32f : elite ? 2f : 1f),
                 settings.GetDamageMultiplier(waveNumber),
                 settings.GetSpeedMultiplier(waveNumber),
-                settings.GetCoinMultiplier(waveNumber));
+                settings.GetCoinMultiplier(waveNumber)*(mode==Incident.Horde ? .35f : elite ? 3f : 1f));
+            if(elite) zombie.MakeElite(UnityEngine.Random.Range(1,4));
 
             zombie.Died += HandleZombieDied;
             aliveZombies.Add(zombie);

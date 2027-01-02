@@ -86,6 +86,21 @@ namespace PixelZombieSurvivor.Enemies
             UpdateVisuals();
         }
         private bool moving;
+        private SpriteRenderer crown;
+        private float regenAt;
+        private bool isElite;
+        internal void MakeElite(int kind)
+        {
+            if(!crown) crown=DetailLayer("Elite",3);
+            crown.sprite=FieldArt.Get(kind+1);
+            crown.transform.localPosition=Vector3.up*.99f;
+            crown.transform.localScale=Vector3.one*.49f;
+            isElite=true;
+            crown.enabled=emergeAt<=0;
+            if(kind==1) moveSpeed*=1.32f;
+            if(kind==2) attackDamage*=1.45f;
+            if(kind==3) regenAt=Time.time+2;
+        }
 
         public ZombieDataSO Data => data;
 
@@ -127,6 +142,9 @@ namespace PixelZombieSurvivor.Enemies
             float coinRewardMultiplier)
         {
             Revive();
+            if(crown) crown.enabled=false;
+            isElite=false;
+            regenAt=0;
             nextAttackTime = 0;
             chilledUntil = 0;
             moving = false;
@@ -174,6 +192,7 @@ namespace PixelZombieSurvivor.Enemies
             }
 
             if (Underground()) return;
+            if(regenAt>0 && Time.time>=regenAt) { Heal(MaxHealth*.045f); regenAt=Time.time+2; }
             if (art!=null && Time.time-arrived<RiseDuration)
             {
                 visual.sprite=art.Rise[Time.time-arrived<RiseDuration*.5f ? 0 : 1];
@@ -389,6 +408,7 @@ namespace PixelZombieSurvivor.Enemies
             if (animator != null) animator.Pause();
 
             ResetStrike();
+            if(crown) crown.enabled=false;
             if(eyeLight) eyeLight.enabled=false;
             DropCoins();
             StartCoroutine(Collapse());

@@ -77,6 +77,7 @@ namespace PixelZombieSurvivor.Enemies
                 return true;
             }
             arrived=Time.time;
+            if(crown && crown.sprite) crown.enabled=isElite;
             eyeLight.enabled=true;
             if(contactShadow) contactShadow.enabled=true;
             ResetStrike();

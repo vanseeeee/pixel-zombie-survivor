@@ -174,6 +174,7 @@ namespace PixelZombieSurvivor.UI
             return InputBindings.GetKeyLabel(action);
         }
 
+        private Text forecast;
         private void BuildStartWavePanel()
         {
             Image panel = UIFactory.CreatePanel("StartWavePanel", transform, new Color(0.07f, 0.09f, 0.12f, 0.97f));
@@ -183,7 +184,7 @@ namespace PixelZombieSurvivor.UI
             Text title = UIFactory.CreateText("Title", panel.transform, "ПЕРЕДЫШКА", 18, UiTheme.Accent, TextAnchor.MiddleCenter);
             UIFactory.Anchor(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(430f, 24f));
 
-            Text subtitle = UIFactory.CreateText("Subtitle", panel.transform, $"Закупитесь в магазине ({Key(GameAction.Shop)} / TAB) и начинайте, когда будете готовы.", 12, UiTheme.Muted, TextAnchor.MiddleCenter);
+            Text subtitle = forecast = UIFactory.CreateText("Subtitle", panel.transform, $"Закупитесь в магазине ({Key(GameAction.Shop)} / TAB) и начинайте, когда будете готовы.", 12, UiTheme.Muted, TextAnchor.MiddleCenter);
             UIFactory.Anchor(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(430f, 20f));
 
             Button startButton = UIFactory.CreateButton("StartButton", panel.transform, "НАЧАТЬ ВОЛНУ", UiTheme.Accent, UiTheme.Background, 18);
@@ -879,6 +880,8 @@ namespace PixelZombieSurvivor.UI
 
             if (visible && startWaveLabel != null)
             {
+                forecast.text=waveManager.NextWaveNumber==1 ? $"Магазин   {Key(GameAction.Shop)}" :
+                    "Разведка   "+FieldEvents.Label(waveManager.Forecast(waveManager.NextWaveNumber));
                 startWaveLabel.text = $"НАЧАТЬ ВОЛНУ {waveManager.NextWaveNumber}";
             }
         }
@@ -971,7 +974,7 @@ namespace PixelZombieSurvivor.UI
         {
             RefreshWave();
             RefreshIntermission();
-            ShowBanner($"ВОЛНА {waveNumber}");
+            ShowBanner($"ВОЛНА {waveNumber}   {FieldEvents.Label(waveManager.Forecast(waveNumber))}");
             AudioService.Instance?.PlayWaveStart();
         }
 

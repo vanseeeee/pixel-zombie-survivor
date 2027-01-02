@@ -28,6 +28,7 @@ namespace PixelZombieSurvivor.Building
         public event Action<BuildingBase> Upgraded;
         public event Action<BuildingBase, int> Removed;
 
+        public bool Powered => !Waves.FieldEvents.Dark;
         public bool IsTurret => data != null && data.BuildingType == BuildingType.Turret;
         public bool IsWall => data != null && data.BuildingType == BuildingType.Wall;
         public bool IsMaxLevel => data == null || Level >= data.MaxLevel;

@@ -94,7 +94,7 @@ namespace PixelZombieSurvivor.Building
             if(!owner.IsAlive || !owner.Data || Time.deltaTime<=0) return;
             var data=owner.Data;
             var kind=data.BuildingType;
-            if((int)kind<4) return;
+            if((int)kind<4 || (!owner.Powered && kind!=BuildingType.Mine && !flying)) return;
             int level=owner.Level;
             if(kind==BuildingType.Drone)
             {

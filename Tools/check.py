@@ -254,6 +254,16 @@ class ProjectChecks(unittest.TestCase):
         for wave in range(1,31):
             self.assertTrue(any(e['minimumWave']<=wave for e in entries),wave)
 
+    def test_field_equipment(self):
+        waves=asset(root/'Data/WaveSettings.asset')
+        self.assertTrue(0<waves['eliteChance']<1)
+        self.assertEqual(waves['hordeSize'],100)
+        with Image.open(resources/'Field.png') as sheet:
+            self.assertEqual(sheet.size,(256,128))
+            for i in range(32):
+                x,y=i%8*32,i//8*32
+                self.assertIsNotNone(sheet.crop((x,y,x+32,y+32)).getbbox())
+
     def test_horde(self):
         path=resources/'Horde.png'
         meta=Path(str(path)+'.meta').read_text()
@@ -283,7 +293,8 @@ class ProjectChecks(unittest.TestCase):
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('butcher.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('commanders.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('horde.py')],cwd=work,check=True)
-            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders','Horde'})
+            subprocess.run([sys.executable,Path(__file__).resolve().with_name('field.py')],cwd=work,check=True)
+            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders','Horde','Field'})
             for p in dest.glob('*.png'):
                 self.assertEqual(Image.open(p).tobytes(),Image.open(resources/p.name).tobytes())
 

@@ -21,7 +21,7 @@ namespace PixelZombieSurvivor.Building
         private void Update()
         {
             BuildingDataSO data = building != null ? building.Data : null;
-            if (data == null || data.BuildingType != BuildingType.RepairStation || !building.IsAlive)
+            if (data == null || !building.Powered || data.BuildingType != BuildingType.RepairStation || !building.IsAlive)
             {
                 return;
             }
