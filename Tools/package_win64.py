@@ -8,9 +8,11 @@ assert exe.read_bytes()[:2]==b'MZ'
 assert struct.unpack_from('<H',exe.read_bytes(),struct.unpack_from('<I',exe.read_bytes(),60)[0]+4)[0]==0x8664
 for f in ['UnityPlayer.dll','MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll','PixelZombieSurvivor_Data/Managed/Assembly-CSharp.dll','PixelZombieSurvivor_Data/level0','PixelZombieSurvivor_Data/globalgamemanagers']:
  assert (root/f).stat().st_size>10000
-for f in (data/'StreamingAssets').iterdir():
- assert f.read_bytes()==((Path(__file__).resolve().parents[1]/'Assets/PixelZombieSurvivor/Resources')/f.name).read_bytes()
-assert len(list((data/'StreamingAssets').iterdir()))==10
+resources=Path(__file__).resolve().parents[1]/'Assets/PixelZombieSurvivor/Resources'
+expected={f.name for f in resources.iterdir() if f.suffix in ('.png','.ttf','.json')}
+assert {f.name for f in (data/'StreamingAssets').iterdir()}==expected
+for name in expected:
+ assert (data/'StreamingAssets'/name).read_bytes()==(resources/name).read_bytes()
 # Portable relative shell link with no arguments, absolute paths or machine-specific data.
 def string(s):
  raw=s.encode('utf-16le')

@@ -312,6 +312,29 @@ class ProjectChecks(unittest.TestCase):
             for rect in [(0,768,128,896),(128,768,256,896),(256,768,384,896),(0,896,256,928)]:
                 self.assertIsNotNone(sheet.crop(rect).getbbox())
 
+    def test_outpost(self):
+        path=resources/'Outpost.png'
+        meta=Path(str(path)+'.meta').read_text()
+        self.assertIn('filterMode: 0',meta)
+        self.assertIn('enableMipMap: 0',meta)
+        with Image.open(path) as a:
+            self.assertEqual(a.size,(512,512))
+            self.assertEqual(a.mode,'RGBA')
+            for x,y,w,h in [(0,0,144,96),(144,0,144,96),(0,96,96,96),
+                            (288,0,112,80),(400,0,112,80),(192,96,64,64)]:
+                sprite=a.crop((x,y,x+w,y+h))
+                self.assertGreater(sprite.getchannel('A').histogram()[255],w*h//2)
+                self.assertEqual(sprite.getchannel('A').getextrema(),(0,255))
+            for x,y,w,h in [(384,144,32,48),(256,192,64,64)]:
+                frames=[a.crop((x+i*w,y,x+(i+1)*w,y+h)) for i in range(4)]
+                self.assertEqual(len(set(f.tobytes() for f in frames)),4)
+                for f in frames:
+                    self.assertIsNotNone(f.getbbox())
+                    self.assertEqual(f.getchannel('A').crop((0,h-1,w,h)).getextrema(),(0,0))
+            beam=a.getchannel('A').crop((128,192,256,384))
+            self.assertGreater(beam.getpixel((64,1)),beam.getpixel((64,155)))
+            self.assertEqual(beam.getpixel((0,0)),0)
+
     def test_rebuild(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as work:
@@ -323,7 +346,8 @@ class ProjectChecks(unittest.TestCase):
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('horde.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('field.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('rooms.py')],cwd=work,check=True)
-            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders','Horde','Field','Rooms'})
+            subprocess.run([sys.executable,Path(__file__).resolve().with_name('outpost.py')],cwd=work,check=True)
+            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders','Horde','Field','Rooms','Outpost'})
             for p in dest.glob('*.png'):
                 self.assertEqual(Image.open(p).tobytes(),Image.open(resources/p.name).tobytes())
 
