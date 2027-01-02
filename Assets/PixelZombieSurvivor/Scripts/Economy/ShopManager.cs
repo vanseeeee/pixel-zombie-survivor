@@ -116,6 +116,19 @@ namespace PixelZombieSurvivor.Economy
             ShopToggled?.Invoke(false);
         }
 
+        public bool InstallKit(WeaponRuntime gun,Kit kit)
+        {
+            if(!CanTrade || !IsOpen || gun==null || gun.IsReloading) return false;
+            bool owned=false;
+            foreach(var item in weapons.OwnedWeapons) if(item==gun) owned=true;
+            int price=gun.Cost(kit);
+            if(!owned || price<0 || (price>0 && !currency.TrySpend(price))) return false;
+            gun.Install(kit);
+            weapons.RefreshKit();
+            AudioService.Instance?.PlayCoin();
+            return true;
+        }
+
         public bool BuyWeapon(WeaponDataSO weapon)
         {
             if (!CanTrade || !IsOpen) return false;

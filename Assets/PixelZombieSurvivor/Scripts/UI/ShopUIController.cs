@@ -79,7 +79,7 @@ namespace PixelZombieSurvivor.UI
             Text title = UIFactory.CreateText("Title", panel.transform, "МАГАЗИН", 38, UiTheme.Accent);
             UIFactory.Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -18f), new Vector2(480f, 52f));
 
-            string[] tabs={"Оружие","Постройки","Расходники","Улучшения"};
+            string[] tabs={"Оружие","Постройки","Расходники","Улучшения","Верстак"};
             for(int i=0;i<tabs.Length;i++)
             {
                 int index=i;
@@ -203,7 +203,7 @@ namespace PixelZombieSurvivor.UI
 
                 bool canAfford = balance >= rows[i].Price;
                 rows[i].Button.interactable = canAfford;
-                rows[i].Label.text = canAfford ? $"КУПИТЬ\n{rows[i].Price}" : $"НЕ ХВАТАЕТ\n{rows[i].Price}";
+                rows[i].Label.text = rows[i].Price==0 ? "ВЫБРАТЬ" : canAfford ? $"КУПИТЬ\n{rows[i].Price}" : $"НЕ ХВАТАЕТ\n{rows[i].Price}";
             }
         }
 
@@ -238,6 +238,9 @@ namespace PixelZombieSurvivor.UI
                     AddSection("РАСХОДНИКИ");
                     foreach(var item in database.Consumables) AddConsumableCard(item);
                     break;
+                case 4:
+                    foreach(var gun in weapons.OwnedWeapons) Workshop(gun);
+                    break;
                 case 3:
                     int count=0;
                     foreach(var building in Building.BuildingBase.Active)
@@ -259,6 +262,30 @@ namespace PixelZombieSurvivor.UI
             }
         }
 
+        private void Workshop(WeaponRuntime gun)
+        {
+            string ammo=gun.Ammo==Kit.Heavy?"тяжёлые":gun.Ammo==Kit.Cryo?"крио":"обычные";
+            AddSection($"{gun.Data.DisplayName}   •   {WeaponRuntime.Grades[gun.Grade]}   •   {gun.Power:0.#} урона   •   {gun.Capacity} патр.   •   {ammo}");
+            void Row(Kit kit,int icon,string name,string detail)
+            {
+                int price=gun.Cost(kit);
+                AddCard(FieldArt.Get(icon),name,detail,Mathf.Max(0,price),price<0,() =>
+                {
+                    if(!shop.InstallKit(gun,kit)) { SetStatus("Недоступно или идёт перезарядка",false); return; }
+                    SetStatus(gun.Data.DisplayName+"   •   "+name,true);
+                    Rebuild();
+                });
+            }
+            if(gun.Grade<4) Row(Kit.Forge,24+gun.Grade,"Качество   →   "+WeaponRuntime.Grades[gun.Grade+1],"+15% базового урона за ступень");
+            Row(Kit.Magazine,20,"Увеличенный магазин","+50% вместимости после перезарядки");
+            Row(Kit.Scope,21,"Коллиматор","Разброс −45%");
+            Row(Kit.Suppressor,22,"Глушитель","Тише выстрелы, отдача −35%");
+            Row(Kit.Signature,28,"Особая модификация",gun.Signature);
+            Row(Kit.Heavy,23,"Тяжёлые патроны","Урон +32%, интервал +14%. Смена купленных патронов бесплатна");
+            Row(Kit.Cryo,25,"Криопатроны","Замедляют обычных противников на 1,5 секунды");
+            if(gun.Ammo!=Kit.Standard) Row(Kit.Standard,23,"Обычные патроны","Вернуть базовый боеприпас");
+        }
+
         private int category;
 
         private void AddWeaponCard(WeaponDataSO weapon)
@@ -270,7 +297,7 @@ namespace PixelZombieSurvivor.UI
 
             bool owned = shop.IsWeaponOwned(weapon);
             var held=weapons.CurrentWeapon;
-            string comparison=held==null ? "" : $"   Урон к текущему {weapon.Damage-held.Data.Damage:+0.#;-0.#;0}";
+            string comparison=held==null ? "" : $"   Урон к текущему {weapon.Damage-held.Power:+0.#;-0.#;0}";
             string description = string.IsNullOrWhiteSpace(weapon.Description) ? "Огнестрельное оружие." : weapon.Description;
             AddCard(
                 NightBase.Gun(weapon),
@@ -399,7 +426,7 @@ namespace PixelZombieSurvivor.UI
             bool canAfford = currency != null && currency.Balance >= price;
             string buttonText = owned
                 ? "КУПЛЕНО"
-                : canAfford ? $"КУПИТЬ\n{price}" : $"НЕ ХВАТАЕТ\n{price}";
+                : price==0 ? "ВЫБРАТЬ" : canAfford ? $"КУПИТЬ\n{price}" : $"НЕ ХВАТАЕТ\n{price}";
             Button buyButton = UIFactory.CreateButton(
                 "Buy",
                 card,

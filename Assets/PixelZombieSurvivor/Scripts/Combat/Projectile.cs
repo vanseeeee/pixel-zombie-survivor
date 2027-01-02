@@ -39,6 +39,7 @@ namespace PixelZombieSurvivor.Combat
         private bool active;
         private bool despawned;
         private bool launched;
+        internal bool Cryo { get; set; }
         private bool critical;
         public void MakeCritical(float multiplier)
         {
@@ -53,7 +54,11 @@ namespace PixelZombieSurvivor.Combat
             if(enemy is DamageableBehaviour hit && hit.Faction==Faction.Enemy)
             {
                 CombatEffects.Instance?.Number(point,Mathf.CeilToInt(before-hit.CurrentHealth),critical);
-                if(hit is Enemies.Zombie zombie && hit.IsAlive) zombie.Push(direction,critical ? .27f:.09f);
+                if(hit is Enemies.Zombie zombie && hit.IsAlive)
+                {
+                    if(Cryo) zombie.Chill();
+                    zombie.Push(direction,critical ? .27f:.09f);
+                }
             }
         }
         private float idleTime;
@@ -84,6 +89,7 @@ namespace PixelZombieSurvivor.Combat
             int wallPierceCount = 0)
         {
             direction = launchDirection.sqrMagnitude > 0.0001f ? launchDirection.normalized : Vector2.right;
+            Cryo=false;
             critical=false;
             damage = Mathf.Max(0f, damageAmount);
             speed = Mathf.Max(0.1f, projectileSpeed);

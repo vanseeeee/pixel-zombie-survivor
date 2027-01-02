@@ -125,9 +125,9 @@ namespace PixelZombieSurvivor.Core
 
         public void PlayHostile(int row) => Play(calls[Mathf.Clamp(row,0,8)],1,.42f);
 
-        public void PlayShot(float pitch = 1f)
+        public void PlayShot(float pitch = 1f,bool suppressed=false)
         {
-            Play(shotClip, Mathf.Clamp(pitch, 0.6f, 1.6f), 1f);
+            Play(shotClip, Mathf.Clamp(pitch, 0.6f, 1.6f), suppressed ? .32f:1f);
         }
 
         public void PlayCoin()

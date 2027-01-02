@@ -904,6 +904,7 @@ namespace PixelZombieSurvivor.UI
             }
 
             weaponIcon.sprite = NightBase.Gun(weapon.Data);
+            weaponIcon.color=weaponNameText.color=WeaponRuntime.Tints[weapon.Grade];
             weaponNameText.text = weapon.Data.DisplayName.ToUpperInvariant();
             ammoText.text = $"{weapon.Clip} <size=16><color=#{UiTheme.ColorToHex(UiTheme.Muted)}>/ {weapon.Reserve}</color></size>";
             reloadText.text = weapon.IsReloading

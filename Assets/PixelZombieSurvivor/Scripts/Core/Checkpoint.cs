@@ -11,7 +11,7 @@ namespace PixelZombieSurvivor.Core
     [Serializable]
     public sealed class Checkpoint
     {
-        [Serializable] public struct Gun { public string id; public int clip,reserve; }
+        [Serializable] public struct Gun { public string id; public int clip,reserve,grade; public Kit mods,ammo; }
         [Serializable] public struct Structure { public string id; public Vector2Int cell; public int level,invested; public float hp; }
         public int seed,version,wave,sector,kills,money,equipped;
         public bool endless,expanded;
@@ -38,6 +38,16 @@ namespace PixelZombieSurvivor.Core
                 if(first==null || first.endless || first.money!=CurrencyManager.Instance.Balance ||
                     first.guns.Count!=game.Player.GetComponent<PlayerWeaponController>().OwnedWeapons.Count)
                     return false;
+                var gun=first.guns[0];
+                gun.grade=4;
+                gun.mods=Kit.Magazine | Kit.Cryo;
+                gun.ammo=Kit.Cryo;
+                gun.clip=Mathf.CeilToInt(game.ShopManager.Database.StartingWeapon.ClipSize*1.5f);
+                first.guns[0]=gun;
+                if(!first.Valid()) return false;
+                gun.ammo=Kit.Heavy;
+                first.guns[0]=gun;
+                if(first.Valid()) return false;
                 string second=WriteTo(path,game,true,initial);
                 if(second==initial || ReadFrom(path)?.endless!=true) return false;
                 File.WriteAllText(path,"{}");
@@ -100,7 +110,10 @@ namespace PixelZombieSurvivor.Core
             foreach(var gun in guns)
             {
                 var data=Lookup(db.Weapons,gun.id);
-                if(!data || !weapons.Add(gun.id) || gun.clip<0 || gun.clip>data.ClipSize ||
+                if(!data || !weapons.Add(gun.id) || gun.clip<0 || gun.grade<0 || gun.grade>4 ||
+                   ((int)gun.mods & ~63)!=0 || (gun.ammo!=Kit.Standard && gun.ammo!=Kit.Heavy && gun.ammo!=Kit.Cryo) ||
+                   (gun.ammo & gun.mods)!=gun.ammo ||
+                   gun.clip>((gun.mods & Kit.Magazine)!=0 ? Mathf.CeilToInt(data.ClipSize*1.5f) : data.ClipSize) ||
                    gun.reserve<0 || gun.reserve>data.MaxReserveAmmo) return false;
             }
             var cells=new HashSet<Vector2Int>();
@@ -135,7 +148,7 @@ namespace PixelZombieSurvivor.Core
                 cover=Sector.Instance.SaveCover(),ranks=perks.Ranks,choices=new List<BuffType>(perks.Choices).ToArray()
             };
             foreach(var gun in inventory.OwnedWeapons)
-                save.guns.Add(new Gun{id=gun.Data.name,clip=gun.Clip,reserve=gun.Reserve});
+                save.guns.Add(new Gun{id=gun.Data.name,clip=gun.Clip,reserve=gun.Reserve,grade=gun.Grade,mods=gun.Mods,ammo=gun.Ammo});
             foreach(var b in BuildingBase.Active)
                 if(b && b.HasCell && b.IsAlive)
                     save.buildings.Add(new Structure{id=b.Data.name,cell=b.Cell,level=b.Level,invested=b.InvestedCoins,hp=b.CurrentHealth});
@@ -180,10 +193,11 @@ namespace PixelZombieSurvivor.Core
             {
                 var gun=guns[i];
                 inventory.UnlockWeapon(Lookup(db.Weapons,gun.id),false);
+                inventory.OwnedWeapons[i].RestoreKit(gun.grade,gun.mods,gun.ammo);
                 inventory.OwnedWeapons[i].Restore(gun.clip,gun.reserve);
             }
             inventory.SelectWeapon(equipped);
-            inventory.RefreshAmmo();
+            inventory.RefreshKit();
             var grid=GridManager.Instance;
             grid.SetExpanded(expanded);
             foreach(var b in buildings)

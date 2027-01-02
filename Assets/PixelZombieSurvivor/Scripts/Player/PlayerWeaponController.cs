@@ -331,9 +331,10 @@ namespace PixelZombieSurvivor.Player
                 return;
             }
 
-            Recoil = Mathf.Clamp(.35f + weapon.Data.ShotInterval*1.6f,.4f,1);
+            Recoil = Mathf.Clamp(.35f + weapon.Interval*1.6f,.4f,1);
+            if(weapon.Has(Kit.Suppressor)) Recoil*=.65f;
             CombatEffects.Instance?.Shot(muzzle.position, weaponPivot.right, Recoil);
-            nextShotTime = Time.time + weapon.Data.ShotInterval / (1+.18f*PlayerBuffs.Rank(BuffType.Rate)+.6f*PlayerBuffs.Rank(BuffType.Heat));
+            nextShotTime = Time.time + weapon.Interval / (1+.18f*PlayerBuffs.Rank(BuffType.Rate)+.6f*PlayerBuffs.Rank(BuffType.Heat));
             AmmoChanged?.Invoke();
 
             if (database == null || database.BulletPrefab == null)
@@ -343,8 +344,8 @@ namespace PixelZombieSurvivor.Player
             }
 
             float baseAngle = weaponPivot.eulerAngles.z;
-            float spread = weapon.Data.SpreadDegrees * Mathf.Pow(.75f,PlayerBuffs.Rank(BuffType.Aim)) * (1+.5f*PlayerBuffs.Rank(BuffType.Double));
-            int extra = PlayerBuffs.Rank(BuffType.Pellet)+2*PlayerBuffs.Rank(BuffType.Double);
+            float spread = weapon.Spread * Mathf.Pow(.75f,PlayerBuffs.Rank(BuffType.Aim)) * (1+.5f*PlayerBuffs.Rank(BuffType.Double));
+            int extra = (weapon.Special("Weapon_Shotgun")?3:0)+PlayerBuffs.Rank(BuffType.Pellet)+2*PlayerBuffs.Rank(BuffType.Double);
             for (int i = 0; i < weapon.Data.Pellets+extra; i++)
             {
                 float angle = baseAngle + UnityEngine.Random.Range(-spread * 0.5f, spread * 0.5f);
@@ -362,18 +363,20 @@ namespace PixelZombieSurvivor.Player
                 Projectile projectile = bulletObject.GetComponent<Projectile>();
                 projectile?.Launch(
                     direction,
-                    weapon.Data.Damage*(1+.2f*PlayerBuffs.Rank(BuffType.Damage)+.55f*PlayerBuffs.Rank(BuffType.Berserk)),
+                    weapon.Power*(1+.2f*PlayerBuffs.Rank(BuffType.Damage)+.55f*PlayerBuffs.Rank(BuffType.Berserk)),
                     weapon.Data.ProjectileSpeed*(1+.3f*PlayerBuffs.Rank(BuffType.Velocity)),
                     weapon.Data.Range*(1+.25f*PlayerBuffs.Rank(BuffType.Range)),
                     Faction.Player,
                     gameObject,
-                    weapon.Data.ProjectileColor);
-                if (projectile && UnityEngine.Random.value < weapon.Data.CriticalChance)
+                    weapon.Ammo==Kit.Cryo ? Color.cyan : weapon.Ammo==Kit.Heavy ? Color.red : weapon.Data.ProjectileColor);
+                if(projectile) projectile.Cryo=weapon.Ammo==Kit.Cryo;
+                if (projectile && ((weapon.Special("Weapon_Pistol") && weapon.Clip==0) ||
+                    UnityEngine.Random.value < weapon.Data.CriticalChance+(weapon.Special("Weapon_M4A1") ? .18f:0f)))
                     projectile.MakeCritical(weapon.Data.CriticalMultiplier);
             }
 
             cameraFollow?.Shake(fireShakeStrength, 0.055f);
-            AudioService.Instance?.PlayShot(Mathf.Lerp(1.25f, 0.78f, Mathf.InverseLerp(5f, 30f, weapon.Data.Damage)));
+            AudioService.Instance?.PlayShot(Mathf.Lerp(1.25f, 0.78f, Mathf.InverseLerp(5f, 30f, weapon.Data.Damage)),weapon.Has(Kit.Suppressor));
 
             if (!weapon.CanFire)
             {
@@ -384,7 +387,7 @@ namespace PixelZombieSurvivor.Player
         private void BeginReload()
         {
             WeaponRuntime weapon = CurrentWeapon;
-            if (weapon == null || weapon.IsReloading || weapon.Clip >= weapon.Data.ClipSize || weapon.Reserve <= 0)
+            if (weapon == null || weapon.IsReloading || weapon.Clip >= weapon.Capacity || weapon.Reserve <= 0)
             {
                 return;
             }
@@ -402,7 +405,7 @@ namespace PixelZombieSurvivor.Player
             reloadStart = Time.time;
             weapon.IsReloading = true;
             ReloadStateChanged?.Invoke(true);
-            reloadSeconds = weapon.Data.ReloadTime * Mathf.Pow(.85f,PlayerBuffs.Rank(BuffType.Reload)) *
+            reloadSeconds = weapon.Data.ReloadTime * (weapon.Special("Weapon_LMG") ? .65f:1f) * Mathf.Pow(.85f,PlayerBuffs.Rank(BuffType.Reload)) *
                 (1+.3f*PlayerBuffs.Rank(BuffType.Heat));
             yield return new WaitForSeconds(reloadSeconds);
 
@@ -431,6 +434,14 @@ namespace PixelZombieSurvivor.Player
             }
         }
 
+        private readonly SpriteRenderer[] attachments=new SpriteRenderer[3];
+        internal void RefreshKit()
+        {
+            UpdateWeaponVisual();
+            WeaponChanged?.Invoke(CurrentWeapon);
+            AmmoChanged?.Invoke();
+        }
+
         private void UpdateWeaponVisual()
         {
             WeaponRuntime weapon = CurrentWeapon;
@@ -442,10 +453,27 @@ namespace PixelZombieSurvivor.Player
             weaponVisual.sprite = weapon != null ? NightBase.Gun(weapon.Data) : null;
             weaponVisual.enabled = weaponVisual.sprite != null;
             weaponVisual.transform.localScale=Vector3.one*1.35f;
+            weaponVisual.color=weapon==null ? Color.white : WeaponRuntime.Tints[weapon.Grade];
+            for(int i=0;i<attachments.Length;i++)
+            {
+                if(!attachments[i])
+                {
+                    var part=new GameObject("Attachment").AddComponent<SpriteRenderer>();
+                    part.transform.SetParent(weaponVisual.transform,false);
+                    part.sprite=FieldArt.Get(20+i);
+                    part.sortingOrder=weaponVisual.sortingOrder+1;
+                    part.transform.localScale=Vector3.one*.32f;
+                    attachments[i]=part;
+                }
+                var item=attachments[i];
+                item.enabled=weapon!=null && weapon.Has((Kit)(1<<i));
+                item.transform.localPosition=i==0 ? new Vector3(-.06f,-.15f) :
+                    i==1 ? new Vector3(0,.14f) : new Vector3(weapon!=null && weapon.Data.name=="Weapon_Pistol" ? .3f:.57f,0);
+            }
             drawTilt = 32;
             if (muzzle && weapon != null)
-                muzzle.localPosition = new Vector3(weapon.Data.name == "Weapon_Pistol" ? .72f :
-                    weapon.Data.name == "Weapon_SMG" ? .98f : 1.31f,0,0);
+                muzzle.localPosition = new Vector3((weapon.Has(Kit.Suppressor) ? .25f:0)+(weapon.Data.name == "Weapon_Pistol" ? .72f :
+                    weapon.Data.name == "Weapon_SMG" ? .98f : 1.31f),0,0);
         }
 
         private void HandleShopToggled(bool isOpen)
