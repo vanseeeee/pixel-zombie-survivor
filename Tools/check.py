@@ -221,6 +221,26 @@ class ProjectChecks(unittest.TestCase):
             for box in [(384,0,512,128),(0,384,256,448)]:
                 self.assertTrue(sheet.crop(box).getbbox())
 
+    def test_horde(self):
+        path=resources/'Horde.png'
+        meta=Path(str(path)+'.meta').read_text()
+        self.assertIn('filterMode: 0',meta)
+        self.assertIn('enableMipMap: 0',meta)
+        with Image.open(path) as sheet:
+            self.assertEqual(sheet.size,(1024,1024))
+            seen=set()
+            for row in range(16):
+                for frame in range(20):
+                    x,y=48*frame,48*row
+                    tile=sheet.crop((x,y,x+48,y+48))
+                    l,t,r,b=tile.getbbox()
+                    self.assertGreater(min(l,t,48-r,48-b),0,(row,frame))
+                    self.assertEqual(set(tile.getchannel('A').tobytes()),{0,255})
+                    self.assertNotIn(tile.tobytes(),seen,(row,frame))
+                    seen.add(tile.tobytes())
+            for rect in [(0,768,128,896),(128,768,256,896),(256,768,384,896),(0,896,256,928)]:
+                self.assertIsNotNone(sheet.crop(rect).getbbox())
+
     def test_rebuild(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as work:
@@ -229,7 +249,8 @@ class ProjectChecks(unittest.TestCase):
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('art.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('butcher.py')],cwd=work,check=True)
             subprocess.run([sys.executable,Path(__file__).resolve().with_name('commanders.py')],cwd=work,check=True)
-            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders'})
+            subprocess.run([sys.executable,Path(__file__).resolve().with_name('horde.py')],cwd=work,check=True)
+            self.assertEqual({p.stem for p in dest.glob('*.png')},{'Night','Defence','Mutants','Butcher','Commanders','Horde'})
             for p in dest.glob('*.png'):
                 self.assertEqual(Image.open(p).tobytes(),Image.open(resources/p.name).tobytes())
 
